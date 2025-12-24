@@ -93,6 +93,13 @@ async function getOrCreateSession(deviceId) {
 }
 
 /**
+ * Root endpoint for cPanel health check
+ */
+app.get('/', (req, res) => {
+    res.send('WhatsApp Gateway is running');
+});
+
+/**
  * Health check
  */
 app.get('/health', (req, res) => {

@@ -5,6 +5,7 @@ use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\ClientController;
 use App\Http\Controllers\Admin\AdminMessageController;
+use App\Http\Controllers\Admin\UpdateController;
 use App\Http\Controllers\Admin\SmtpController;
 use App\Http\Controllers\Admin\SystemSettingsController;
 use App\Http\Controllers\Admin\DeviceController as AdminDeviceController;
@@ -51,6 +52,7 @@ Route::middleware('auth')->group(function () {
         ->name('admin.')
         ->group(function () {
             Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+            Route::get('/gateway-status', [AdminDashboardController::class, 'gatewayStatus'])->name('gateway.status');
 
             // Client management
             Route::resource('clients', ClientController::class)->except(['show']);
@@ -65,6 +67,12 @@ Route::middleware('auth')->group(function () {
             Route::get('/smtp', [SmtpController::class, 'index'])->name('smtp.index');
             Route::put('/smtp', [SmtpController::class, 'update'])->name('smtp.update');
             Route::post('/smtp/test', [SmtpController::class, 'test'])->name('smtp.test');
+
+            // Update System
+            Route::get('/update', [UpdateController::class, 'index'])->name('update.index');
+            Route::post('/update/settings', [UpdateController::class, 'updateSettings'])->name('update.settings');
+            Route::post('/update/check', [UpdateController::class, 'checkUpdate'])->name('update.check');
+            Route::post('/update/do', [UpdateController::class, 'doUpdate'])->name('update.do');
 
             // System Settings (Gateway URL)
             Route::get('/settings', [SystemSettingsController::class, 'index'])->name('settings.index');

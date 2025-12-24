@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Device;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -20,38 +21,41 @@ class AdminDashboardController extends Controller
         $totalDevices = Device::count();
         $connectedDevices = Device::where('status', 'connected')->count();
 
-        // Get gateway status
-        $gatewayStatus = $this->checkGatewayStatus();
-
         return view('admin.dashboard', compact(
             'totalClients',
             'activeClients',
             'totalDevices',
-            'connectedDevices',
-            'gatewayStatus'
+            'connectedDevices'
         ));
     }
 
     /**
-     * Check WhatsApp gateway status
+     * Check WhatsApp gateway status (AJAX)
      */
-    protected function checkGatewayStatus(): array
+    public function gatewayStatus()
     {
+        $gatewayUrl = Setting::getValue('gateway_url', env('WHATSAPP_GATEWAY_URL', 'http://localhost:3123'));
+
         try {
-            $response = Http::timeout(5)->get('http://localhost:3123/health');
+            $response = Http::timeout(3)->get($gatewayUrl . '/health');
             if ($response->successful()) {
-                return [
+                return response()->json([
                     'online' => true,
-                    'message' => 'Gateway is running'
-                ];
+                    'message' => 'Terhubung ke ' . $gatewayUrl,
+                    'data' => $response->json()
+                ]);
             }
         } catch (\Exception $e) {
-            // Gateway not reachable
+            return response()->json([
+                'online' => false,
+                'message' => 'Gagal terhubung ke ' . $gatewayUrl . '. Pastikan Node.js berjalan.',
+                'error' => $e->getMessage()
+            ]);
         }
 
-        return [
+        return response()->json([
             'online' => false,
-            'message' => 'Gateway is offline'
-        ];
+            'message' => 'Gateway merespon dengan error.'
+        ]);
     }
 }
