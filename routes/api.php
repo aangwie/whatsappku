@@ -1,0 +1,11 @@
+<?php
+
+use App\Http\Controllers\Api\ApiController;
+use App\Http\Middleware\ApiKeyMiddleware;
+use Illuminate\Support\Facades\Route;
+
+// API routes with API key authentication
+Route::middleware(ApiKeyMiddleware::class)->group(function () {
+    Route::post('/send', [ApiController::class, 'send']);
+    Route::get('/status', [ApiController::class, 'status']);
+});

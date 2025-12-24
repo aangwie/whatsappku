@@ -1,0 +1,248 @@
+import express from 'express';
+import cors from 'cors';
+import { makeWASocket, useMultiFileAuthState, DisconnectReason, Browsers, delay } from '@whiskeysockets/baileys';
+import pino from 'pino';
+import qrcode from 'qrcode';
+import path from 'path';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+const PORT = process.env.PORT || 3123;
+
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Store active socket connections and QR codes
+const sessions = new Map();
+const qrCodes = new Map();
+
+// Base session directory
+const SESSIONS_DIR = path.join(__dirname, '.baileys_auth');
+
+// Ensure sessions directory exists
+if (!fs.existsSync(SESSIONS_DIR)) {
+    fs.mkdirSync(SESSIONS_DIR, { recursive: true });
+}
+
+/**
+ * Initialize or retrieve a WhatsApp session
+ */
+async function getOrCreateSession(deviceId) {
+    if (sessions.has(deviceId)) {
+        return sessions.get(deviceId);
+    }
+
+    const sessionDir = path.join(SESSIONS_DIR, `device_${deviceId}`);
+    const { state, saveCreds } = await useMultiFileAuthState(sessionDir);
+
+    const sock = makeWASocket({
+        auth: state,
+        printQRInTerminal: false,
+        logger: pino({ level: 'silent' }),
+        browser: Browsers.macOS('Desktop'),
+        syncFullHistory: false
+    });
+
+    sessions.set(deviceId, sock);
+
+    sock.ev.on('creds.update', saveCreds);
+
+    sock.ev.on('connection.update', async (update) => {
+        const { connection, lastDisconnect, qr } = update;
+
+        if (qr) {
+            console.log(`[Device ${deviceId}] QR Generated`);
+            try {
+                const qrDataUrl = await qrcode.toDataURL(qr);
+                qrCodes.set(deviceId, qrDataUrl);
+            } catch (err) {
+                console.error(`[Device ${deviceId}] QR conversion error:`, err);
+            }
+        }
+
+        if (connection === 'open') {
+            console.log(`[Device ${deviceId}] Connected`);
+            qrCodes.delete(deviceId);
+        }
+
+        if (connection === 'close') {
+            const shouldReconnect = (lastDisconnect?.error)?.output?.statusCode !== DisconnectReason.loggedOut;
+            console.log(`[Device ${deviceId}] Connection closed due to ${lastDisconnect?.error}, reconnecting: ${shouldReconnect}`);
+
+            // Cleanup
+            sessions.delete(deviceId);
+            qrCodes.delete(deviceId);
+
+            if (shouldReconnect) {
+                getOrCreateSession(deviceId);
+            } else {
+                // If logged out, verify if session folder exists and can be removed
+                if (fs.existsSync(sessionDir)) {
+                    fs.rmSync(sessionDir, { recursive: true, force: true });
+                }
+            }
+        }
+    });
+
+    return sock;
+}
+
+/**
+ * Health check
+ */
+app.get('/health', (req, res) => {
+    res.json({
+        status: 'ok',
+        engine: 'Baileys',
+        activeSessions: sessions.size
+    });
+});
+
+/**
+ * Get QR Code
+ */
+app.get('/qr/:deviceId', async (req, res) => {
+    const { deviceId } = req.params;
+
+    try {
+        // If already connected?
+        const sock = sessions.get(deviceId);
+        if (sock && sock?.user) {
+            return res.json({ status: 'connected', phone_number: sock.user.id.split(':')[0] });
+        }
+
+        if (qrCodes.has(deviceId)) {
+            return res.json({ status: 'pending', qr: qrCodes.get(deviceId) });
+        }
+
+        // Initialize if not exists
+        await getOrCreateSession(deviceId);
+
+        // Wait a brief moment for QR generation
+        // In a real scenario, the frontend polls this endpoint.
+        // We return 'initializing' if QR isn't ready yet.
+        res.json({ status: 'initializing', message: 'Generating QR...' });
+
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+/**
+ * Check Status
+ */
+app.get('/status/:deviceId', async (req, res) => {
+    const { deviceId } = req.params;
+
+    // Check if session exists in memory
+    const sock = sessions.get(deviceId);
+
+    if (sock && sock?.user) {
+        return res.json({
+            status: 'connected',
+            phone_number: sock.user.id.split(':')[0]
+        });
+    }
+
+    // Check if credentials exist on disk but not loaded?
+    const sessionDir = path.join(SESSIONS_DIR, `device_${deviceId}`);
+
+    // If we have a QR code, it's pending scan
+    if (qrCodes.has(deviceId)) {
+        return res.json({ status: 'pending' });
+    }
+
+    // Attempt to load session if it exists on disk
+    if (fs.existsSync(sessionDir) && !sock) {
+        // Trigger load
+        getOrCreateSession(deviceId);
+        return res.json({ status: 'connecting' });
+    }
+
+    res.json({ status: 'disconnected' });
+});
+
+/**
+ * Send Message
+ */
+app.post('/send', async (req, res) => {
+    const { device_id, recipient, message } = req.body;
+
+    if (!device_id || !recipient || !message) {
+        return res.status(400).json({ error: 'Missing required fields' });
+    }
+
+    try {
+        let sock = sessions.get(String(device_id));
+
+        if (!sock) {
+            // Try to restore session
+            if (fs.existsSync(path.join(SESSIONS_DIR, `device_${device_id}`))) {
+                sock = await getOrCreateSession(String(device_id));
+                // Wait for connection
+                await delay(2000);
+            } else {
+                return res.status(400).json({ error: 'Device not connected' });
+            }
+        }
+
+        // Wait for socket to be open
+        // (Baileys automatically queues logic, but we should check simple status)
+
+        let formattedRecipient = recipient.replace(/[^0-9]/g, '');
+        if (!formattedRecipient.endsWith('@s.whatsapp.net')) {
+            formattedRecipient += '@s.whatsapp.net';
+        }
+
+        const sentMsg = await sock.sendMessage(formattedRecipient, { text: message });
+
+        console.log(`[Device ${device_id}] Sent to ${formattedRecipient}`);
+
+        res.json({
+            success: true,
+            messageId: sentMsg.key.id
+        });
+
+    } catch (error) {
+        console.error(`[Device ${device_id}] Send Error:`, error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+/**
+ * Disconnect
+ */
+app.post('/disconnect/:deviceId', async (req, res) => {
+    const { deviceId } = req.params;
+    const sessionDir = path.join(SESSIONS_DIR, `device_${deviceId}`);
+
+    try {
+        const sock = sessions.get(deviceId);
+        if (sock) {
+            await sock.logout(); // Will clean up creds usually
+            sock.end(undefined);
+            sessions.delete(deviceId);
+        }
+
+        qrCodes.delete(deviceId);
+
+        // Force cleanup directory just in case
+        if (fs.existsSync(sessionDir)) {
+            fs.rmSync(sessionDir, { recursive: true, force: true });
+        }
+
+        res.json({ success: true, message: 'Disconnected' });
+    } catch (error) {
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Start
+app.listen(PORT, () => {
+    console.log(`Baileys Gateway running on port ${PORT}`);
+});

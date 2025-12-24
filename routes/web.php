@@ -1,0 +1,111 @@
+<?php
+
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\ClientController;
+use App\Http\Controllers\Admin\AdminMessageController;
+use App\Http\Controllers\Admin\SmtpController;
+use App\Http\Controllers\Admin\SystemSettingsController;
+use App\Http\Controllers\Admin\DeviceController as AdminDeviceController;
+use App\Http\Controllers\Client\ClientDashboardController;
+use App\Http\Controllers\Client\DeviceController;
+use App\Http\Controllers\Client\ClientMessageController;
+use App\Http\Controllers\Client\SettingsController;
+use App\Http\Controllers\Api\ApiController;
+use Illuminate\Support\Facades\Route;
+
+// Public API routes with API key authentication
+Route::middleware(\App\Http\Middleware\ApiKeyMiddleware::class)->group(function () {
+    Route::post('/send-message', [ApiController::class, 'send'])->name('api.send');
+    Route::get('/check-status', [ApiController::class, 'status'])->name('api.status');
+});
+
+// Guest routes
+Route::middleware('guest')->group(function () {
+    Route::get('/', function () {
+        return redirect()->route('login');
+    });
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login']);
+
+    // Password Reset
+    Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'resetPassword'])->name('password.update');
+});
+
+// Authenticated routes
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    // Documentation - accessible to all authenticated users
+    Route::get('/documentation', function () {
+        return view('documentation');
+    })->name('documentation');
+
+    // Admin routes
+    Route::middleware(\App\Http\Middleware\AdminMiddleware::class)
+        ->prefix('admin')
+        ->name('admin.')
+        ->group(function () {
+            Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+
+            // Client management
+            Route::resource('clients', ClientController::class)->except(['show']);
+            Route::post('/clients/{client}/regenerate-api-key', [ClientController::class, 'regenerateApiKey'])
+                ->name('clients.regenerate-api-key');
+
+            // Messages
+            Route::get('/messages', [AdminMessageController::class, 'index'])->name('messages.index');
+            Route::post('/messages/send', [AdminMessageController::class, 'send'])->name('messages.send');
+
+            // SMTP Settings
+            Route::get('/smtp', [SmtpController::class, 'index'])->name('smtp.index');
+            Route::put('/smtp', [SmtpController::class, 'update'])->name('smtp.update');
+            Route::post('/smtp/test', [SmtpController::class, 'test'])->name('smtp.test');
+
+            // System Settings (Gateway URL)
+            Route::get('/settings', [SystemSettingsController::class, 'index'])->name('settings.index');
+            Route::put('/settings', [SystemSettingsController::class, 'update'])->name('settings.update');
+
+            // Admin Perangkat Saya (Test Devices)
+            Route::get('/devices', [AdminDeviceController::class, 'index'])->name('devices.index');
+            Route::get('/devices/create', [AdminDeviceController::class, 'create'])->name('devices.create');
+            Route::post('/devices', [AdminDeviceController::class, 'store'])->name('devices.store');
+            Route::get('/devices/{device}/connect', [AdminDeviceController::class, 'connect'])->name('devices.connect');
+            Route::get('/devices/{device}/qr', [AdminDeviceController::class, 'getQrCode'])->name('devices.qr');
+            Route::get('/devices/{device}/status', [AdminDeviceController::class, 'checkStatus'])->name('devices.status');
+            Route::post('/devices/{device}/disconnect', [AdminDeviceController::class, 'disconnect'])->name('devices.disconnect');
+            Route::delete('/devices/{device}', [AdminDeviceController::class, 'destroy'])->name('devices.destroy');
+        });
+
+    // Client routes
+    Route::middleware(\App\Http\Middleware\ClientMiddleware::class)
+        ->prefix('client')
+        ->name('client.')
+        ->group(function () {
+            Route::get('/dashboard', [ClientDashboardController::class, 'index'])->name('dashboard');
+
+            // Device management
+            Route::get('/devices', [DeviceController::class, 'index'])->name('devices.index');
+            Route::get('/devices/create', [DeviceController::class, 'create'])->name('devices.create');
+            Route::post('/devices', [DeviceController::class, 'store'])->name('devices.store');
+            Route::get('/devices/{device}/connect', [DeviceController::class, 'connect'])->name('devices.connect');
+            Route::get('/devices/{device}/qr', [DeviceController::class, 'getQrCode'])->name('devices.qr');
+            Route::get('/devices/{device}/status', [DeviceController::class, 'checkStatus'])->name('devices.status');
+            Route::post('/devices/{device}/disconnect', [DeviceController::class, 'disconnect'])->name('devices.disconnect');
+            Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])->name('devices.destroy');
+
+            // Messages
+            Route::get('/messages', [ClientMessageController::class, 'index'])->name('messages.index');
+            Route::post('/messages/send', [ClientMessageController::class, 'send'])->name('messages.send');
+            Route::delete('/messages/delete-all', [ClientMessageController::class, 'deleteAll'])->name('messages.delete-all');
+
+            // Settings
+            Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+            Route::put('/settings/password', [SettingsController::class, 'updatePassword'])->name('settings.password');
+            Route::put('/settings/profile', [SettingsController::class, 'updateProfile'])->name('settings.profile');
+        });
+});
