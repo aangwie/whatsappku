@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\UpdateController;
 use App\Http\Controllers\Admin\SmtpController;
 use App\Http\Controllers\Admin\SystemSettingsController;
 use App\Http\Controllers\Admin\DeviceController as AdminDeviceController;
+use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Client\ClientDashboardController;
 use App\Http\Controllers\Client\DeviceController;
 use App\Http\Controllers\Client\ClientMessageController;
@@ -93,6 +94,11 @@ Route::middleware('auth')->group(function () {
             Route::get('/devices/{device}/logs', [AdminDeviceController::class, 'getLogs'])->name('devices.logs');
             Route::post('/devices/{device}/disconnect', [AdminDeviceController::class, 'disconnect'])->name('devices.disconnect');
             Route::delete('/devices/{device}', [AdminDeviceController::class, 'destroy'])->name('devices.destroy');
+
+            // Admin Profile
+            Route::get('/profile', [AdminProfileController::class, 'index'])->name('profile.index');
+            Route::put('/profile', [AdminProfileController::class, 'updateProfile'])->name('profile.update');
+            Route::put('/profile/password', [AdminProfileController::class, 'updatePassword'])->name('profile.password');
         });
 
     // Client routes

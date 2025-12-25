@@ -5,8 +5,8 @@
 @section('content')
     <div class="flex items-center justify-between mb-8">
         <div>
-            <h1 class="text-3xl font-bold text-white">Perangkat</h1>
-            <p class="text-slate-400 mt-1">Kelola perangkat WhatsApp yang terhubung</p>
+            <h1 class="text-3xl font-bold text-white">Semua Perangkat</h1>
+            <p class="text-slate-400 mt-1">Kelola semua perangkat WhatsApp klien</p>
         </div>
         @if($canAddDevice)
             <a href="{{ route('admin.devices.create') }}"
@@ -38,6 +38,13 @@
                             <div>
                                 <p class="font-semibold text-white">{{ $device->name }}</p>
                                 <p class="text-sm text-slate-400">{{ $device->phone_number ?? 'Belum ditautkan' }}</p>
+                                <div class="mt-1 flex items-center gap-1.5">
+                                    <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                    </svg>
+                                    <span class="text-xs text-slate-500">{{ $device->user->name }}</span>
+                                </div>
                             </div>
                         </div>
                     </div>

@@ -15,9 +15,7 @@ class DeviceController extends Controller
      */
     public function index()
     {
-        $user = auth()->user();
-        $devices = $user->devices()->orderBy('created_at', 'desc')->get();
-        // Admins might not have limits, or we use same logic
+        $devices = Device::with('user')->orderBy('created_at', 'desc')->get();
         $canAddDevice = true; // Admins are unlimited
 
         return view('admin.devices.index', compact('devices', 'canAddDevice'));
@@ -57,10 +55,6 @@ class DeviceController extends Controller
      */
     public function connect(Device $device)
     {
-        if ($device->user_id != auth()->id()) {
-            abort(403, 'Keamanan: Perangkat ini bukan milik akun Anda.');
-        }
-
         return view('admin.devices.connect', compact('device'));
     }
 
@@ -69,10 +63,6 @@ class DeviceController extends Controller
      */
     public function getQrCode(Device $device, Request $request)
     {
-        if ($device->user_id != auth()->id()) {
-            return response()->json(['error' => 'Unauthorized'], 403);
-        }
-
         try {
             $force = $request->query('force') === 'true' ? '?force=true' : '';
             $gatewayUrl = Setting::getValue('gateway_url', env('WHATSAPP_GATEWAY_URL', 'http://localhost:3123'));
@@ -93,10 +83,6 @@ class DeviceController extends Controller
      */
     public function checkStatus(Device $device)
     {
-        if ($device->user_id !== auth()->id()) {
-            return response()->json(['error' => 'Unauthorized'], 403);
-        }
-
         try {
             $gatewayUrl = Setting::getValue('gateway_url', env('WHATSAPP_GATEWAY_URL', 'http://localhost:3123'));
             $response = Http::timeout(10)->get("{$gatewayUrl}/status/{$device->id}");
@@ -128,10 +114,6 @@ class DeviceController extends Controller
      */
     public function disconnect(Device $device)
     {
-        if ($device->user_id != auth()->id()) {
-            abort(403, 'Keamanan: Perangkat ini bukan milik akun Anda.');
-        }
-
         try {
             $gatewayUrl = Setting::getValue('gateway_url', env('WHATSAPP_GATEWAY_URL', 'http://localhost:3123'));
             Http::timeout(10)->post("{$gatewayUrl}/disconnect/{$device->id}");
@@ -152,10 +134,6 @@ class DeviceController extends Controller
      */
     public function destroy(Device $device)
     {
-        if ($device->user_id != auth()->id()) {
-            abort(403, 'Keamanan: Perangkat ini bukan milik akun Anda.');
-        }
-
         // Try to disconnect from gateway first
         try {
             $gatewayUrl = Setting::getValue('gateway_url', env('WHATSAPP_GATEWAY_URL', 'http://localhost:3123'));
