@@ -52,9 +52,12 @@ async function getOrCreateSession(deviceId) {
     const sock = makeWASocket({
         auth: state,
         printQRInTerminal: false,
-        logger: pino({ level: 'silent' }),
-        browser: Browsers.macOS('Desktop'),
-        syncFullHistory: false
+        logger: pino({ level: 'info' }), // Increased log level for debugging
+        browser: ['WhatsAppKu', 'Chrome', '1.0.0'],
+        syncFullHistory: false,
+        connectTimeoutMs: 60000,
+        defaultQueryTimeoutMs: 0,
+        keepAliveIntervalMs: 10000
     });
 
     sessions.set(deviceId, sock);
@@ -82,8 +85,9 @@ async function getOrCreateSession(deviceId) {
         }
 
         if (connection === 'close') {
-            const shouldReconnect = (lastDisconnect?.error)?.output?.statusCode !== DisconnectReason.loggedOut;
-            console.log(`[Device ${deviceId}] Connection closed due to ${lastDisconnect?.error}, reconnecting: ${shouldReconnect}`);
+            const statusCode = (lastDisconnect?.error)?.output?.statusCode;
+            const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
+            console.log(`[Device ${deviceId}] Connection closed. Status Code: ${statusCode}, Reason: ${lastDisconnect?.error}, Reconnecting: ${shouldReconnect}`);
 
             // Cleanup
             sessions.delete(deviceId);
