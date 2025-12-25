@@ -36,6 +36,8 @@ class SmtpSetting extends Model
     public function applyToConfig()
     {
         config([
+            'mail.default' => 'smtp',
+            'mail.mailers.smtp.transport' => 'smtp',
             'mail.mailers.smtp.host' => $this->mail_host,
             'mail.mailers.smtp.port' => $this->mail_port,
             'mail.mailers.smtp.username' => $this->mail_username,
@@ -44,5 +46,9 @@ class SmtpSetting extends Model
             'mail.from.address' => $this->mail_from_address,
             'mail.from.name' => $this->mail_from_name,
         ]);
+
+        // Force Laravel to re-resolve the mailer with new config
+        app()->forgetInstances();
+        \Illuminate\Support\Facades\Mail::forgetMailers();
     }
 }
