@@ -34,17 +34,20 @@
 
             <!-- Authentication -->
             <div class="glass rounded-xl p-6">
-                <h2 class="text-xl font-semibold text-white mb-4">Autentikasi</h2>
+                <h2 class="text-xl font-semibold text-white mb-4">Autentikasi & Content-Type</h2>
                 <p class="text-slate-300 mb-4">
-                    Semua permintaan API harus menyertakan <code
-                        class="px-2 py-1 rounded bg-slate-800 text-primary-400">api_key</code> untuk autentikasi.
-                    API key dapat dikirim melalui:
+                    Gunakan <code class="px-2 py-1 rounded bg-slate-800 text-primary-400">application/x-www-form-urlencoded</code> untuk mengirim data. API key harus disertakan di setiap permintaan.
                 </p>
                 <ul class="space-y-2 text-slate-300">
                     <li class="flex items-start gap-2">
                         <span class="text-primary-400">•</span>
+                        <span>Content-Type: <code
+                                class="px-2 py-1 rounded bg-slate-800 text-slate-300">application/x-www-form-urlencoded</code></span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-primary-400">•</span>
                         <span>Header: <code
-                                class="px-2 py-1 rounded bg-slate-800 text-slate-300">X-API-Key: YOUR_API_KEY</code></span>
+                                class="px-2 py-1 rounded bg-slate-800 text-slate-300">X-API-Key: YOUR_API_KEY</code> atau</span>
                     </li>
                     <li class="flex items-start gap-2">
                         <span class="text-primary-400">•</span>
@@ -110,10 +113,11 @@
                 <h3 class="text-lg font-medium text-white mb-3">Contoh Request (cURL)</h3>
                 <div class="relative">
                     <pre class="p-4 rounded-lg bg-slate-900 text-slate-300 text-sm overflow-x-auto"><code>curl -X POST {{ url('/send-message') }} \
-          -d "nomor_pengirim=628123456789" \
-          -d "api_key=YOUR_API_KEY" \
-          -d "nomor_penerima=628987654321" \
-          -d "pesan=Halo dari WhatsAppKu!"</code></pre>
+      -H "Content-Type: application/x-www-form-urlencoded" \
+      -d "nomor_pengirim=628123456789" \
+      -d "api_key=YOUR_API_KEY" \
+      -d "nomor_penerima=628987654321" \
+      -d "pesan=Halo dari WhatsAppKu!"</code></pre>
                     <button onclick="copyCode(this)"
                         class="absolute top-2 right-2 p-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-400 hover:text-white transition-colors">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -126,25 +130,25 @@
                 <h3 class="text-lg font-medium text-white mt-6 mb-3">Contoh Request (PHP)</h3>
                 <div class="relative">
                     <pre class="p-4 rounded-lg bg-slate-900 text-slate-300 text-sm overflow-x-auto"><code>&lt;?php
-            $data = [
-                'nomor_pengirim' => '628123456789',
-                'api_key' => 'YOUR_API_KEY',
-                'nomor_penerima' => '628987654321',
-                'pesan' => 'Halo dari WhatsAppKu!'
-            ];
-
-            $ch = curl_init('{{ url('/send-message') }}');
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_POST, true);
-            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
-            curl_setopt($ch, CURLOPT_HTTPHEADER, [
-                'Content-Type: application/json'
-            ]);
-
-            $response = curl_exec($ch);
-            curl_close($ch);
-
-            echo $response;</code></pre>
+        $data = [
+            'nomor_pengirim' => '628123456789',
+            'api_key' => 'YOUR_API_KEY',
+            'nomor_penerima' => '628987654321',
+            'pesan' => 'Halo dari WhatsAppKu!'
+        ];
+ 
+        $ch = curl_init('{{ url('/send-message') }}');
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($data));
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            'Content-Type: application/x-www-form-urlencoded'
+        ]);
+ 
+        $response = curl_exec($ch);
+        curl_close($ch);
+ 
+        echo $response;</code></pre>
                     <button onclick="copyCode(this)"
                         class="absolute top-2 right-2 p-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-400 hover:text-white transition-colors">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
