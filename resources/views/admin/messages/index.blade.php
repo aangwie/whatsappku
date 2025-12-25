@@ -50,7 +50,7 @@
 
             <div>
                 <label for="recipient" class="block text-sm font-medium text-slate-300 mb-2">Nomor Tujuan</label>
-                <input type="text" id="recipient" name="recipient" value="{{ old('recipient') }}" required
+                <input type="number" id="recipient" name="recipient" value="{{ old('recipient') }}" required
                     class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
                     placeholder="628123456789">
                 <p class="mt-1 text-sm text-slate-500">Format: Kode negara + nomor (tanpa + atau spasi)</p>
