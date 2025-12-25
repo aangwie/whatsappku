@@ -76,8 +76,15 @@
                         <div class="flex-shrink-0">
                             <div
                                 class="w-16 h-16 rounded-lg bg-slate-900 flex items-center justify-center border border-slate-700 overflow-hidden p-2">
-                                <img src="{{ asset('storage/logo.ico') }}?v={{ time() }}" alt="Current Favicon"
-                                    class="max-w-full max-h-full">
+                                @php
+                                    $base64Favicon = \App\Models\Setting::getValue('favicon');
+                                @endphp
+                                @if($base64Favicon)
+                                    <img src="{{ $base64Favicon }}" alt="Current Favicon" class="max-w-full max-h-full">
+                                @else
+                                    <img src="{{ asset('storage/logo.ico') }}?v={{ time() }}" alt="Current Favicon"
+                                        class="max-w-full max-h-full">
+                                @endif
                             </div>
                             <p class="text-xs text-center text-slate-500 mt-2">Preview</p>
                         </div>
@@ -86,10 +93,12 @@
                                 class="space-y-4">
                                 @csrf
                                 <div>
-                                    <label class="block text-sm font-medium text-slate-300 mb-2">Pilih File (.ico)</label>
-                                    <input type="file" name="favicon" accept=".ico" required
+                                    <label class="block text-sm font-medium text-slate-300 mb-2">Pilih File (PNG, JPG,
+                                        JPEG)</label>
+                                    <input type="file" name="favicon" accept="image/png, image/jpeg" required
                                         class="w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-primary-600 file:text-white hover:file:bg-primary-700 transition-all cursor-pointer">
-                                    <p class="mt-2 text-xs text-slate-500">Hanya file format .ico. Maksimal 1MB.</p>
+                                    <p class="mt-2 text-xs text-slate-500">Hanya format PNG, JPG, JPEG. Maksimal 200KB.
+                                        Gambar akan disimpan dalam format base64 di database.</p>
                                 </div>
                                 <button type="submit"
                                     class="px-6 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium transition-all">

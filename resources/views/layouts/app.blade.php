@@ -6,7 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'WhatsApp Gateway') - WhatsAppKu</title>
-    <link rel="icon" href="{{ asset('storage/logo.ico') }}" type="image/x-icon">
+    @php
+        $favicon = \App\Models\Setting::getValue('favicon');
+    @endphp
+    @if($favicon)
+        <link rel="icon" href="{{ $favicon }}" type="image/x-icon">
+    @else
+        <link rel="icon" href="{{ asset('storage/logo.ico') }}" type="image/x-icon">
+    @endif
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.tailwindcss.min.css">
@@ -36,7 +43,7 @@
                     }
                 }
             }
-        }
+    }
     </script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');

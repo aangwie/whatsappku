@@ -52,15 +52,21 @@ class SystemSettingsController extends Controller
     public function updateFavicon(Request $request)
     {
         $request->validate([
-            'favicon' => 'required|file|mimes:ico|max:1024',
+            'favicon' => 'required|image|mimes:png,jpg,jpeg|max:200',
         ]);
 
         if ($request->hasFile('favicon')) {
             $file = $request->file('favicon');
-            // Save as logo.ico in public disk (storage/app/public/)
-            $file->storeAs('', 'logo.ico', 'public');
 
-            return back()->with('success', 'Favicon berhasil diperbarui!');
+            // Read file content and convert to base64
+            $type = $file->getClientOriginalExtension();
+            $data = file_get_contents($file->getRealPath());
+            $base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
+
+            // Save to database
+            Setting::setValue('favicon', $base64);
+
+            return back()->with('success', 'Favicon berhasil diperbarui dan disimpan ke database!');
         }
 
         return back()->withErrors(['favicon' => 'Gagal mengunggah favicon.']);
