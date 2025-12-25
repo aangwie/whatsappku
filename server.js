@@ -6,8 +6,6 @@ import qrcode from 'qrcode';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
-import pkg from '@whiskeysockets/baileys/package.json' assert { type: 'json' };
-const BAILEYS_VERSION = pkg.version;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -76,7 +74,7 @@ async function getOrCreateSession(deviceId) {
         auth: state,
         printQRInTerminal: false,
         logger: pino({ level: 'info' }), // Increased log level for debugging
-        browser: Browsers.macOS('Desktop'), // Using Desktop default
+        browser: Browsers.ubuntu('Chrome'),
         syncFullHistory: false,
         connectTimeoutMs: 60000,
         defaultQueryTimeoutMs: 0,
@@ -173,7 +171,6 @@ app.get('/health', async (req, res) => {
     res.json({
         status: 'ok',
         engine: 'Baileys',
-        version: BAILEYS_VERSION,
         activeSessions: sessions.size,
         dns: dnsOk ? 'Connected' : 'Failed (Cannot resolve web.whatsapp.com)'
     });
