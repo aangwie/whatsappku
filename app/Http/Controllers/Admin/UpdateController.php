@@ -71,6 +71,15 @@ class UpdateController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            // Check if error is about upstream configuration
+            if (str_contains($e->getMessage(), 'no upstream configured')) {
+                return response()->json([
+                    'available' => false,
+                    'git_missing' => true,
+                    'message' => 'Konfigurasi Git tidak lengkap (No Upstream). Silakan Inisialisasi Ulang.'
+                ]);
+            }
+
             return response()->json([
                 'error' => 'Gagal mengecek update: ' . $e->getMessage()
             ], 500);
