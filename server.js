@@ -6,11 +6,20 @@ import qrcode from 'qrcode';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import { Server } from 'socket.io';
+import http from 'http';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+const server = http.createServer(app);
+const io = new Server(server, {
+    cors: {
+        origin: "*",
+        methods: ["GET", "POST"]
+    }
+});
 const PORT = process.env.PORT || 3123;
 
 app.use(cors());
@@ -28,8 +37,13 @@ function addLog(deviceId, message) {
     }
     const logs = deviceLogs.get(deviceId);
     const timestamp = new Date().toLocaleTimeString();
-    logs.push(`[${timestamp}] ${message}`);
+    const formattedLog = `[${timestamp}] ${message}`;
+    logs.push(formattedLog);
     if (logs.length > 50) logs.shift(); // Keep last 50
+
+    // Emit via socket
+    io.to(`device_${deviceId}`).emit('log', formattedLog);
+
     console.log(`[Device ${deviceId}] ${message}`);
 }
 
@@ -95,6 +109,7 @@ async function getOrCreateSession(deviceId) {
             try {
                 const qrDataUrl = await qrcode.toDataURL(qr);
                 qrCodes.set(deviceId, qrDataUrl);
+                io.to(`device_${deviceId}`).emit('qr', qrDataUrl);
             } catch (err) {
                 addLog(deviceId, `QR conversion error: ${err.message}`);
             }
@@ -103,6 +118,7 @@ async function getOrCreateSession(deviceId) {
         if (connection === 'open') {
             addLog(deviceId, `Connected successfully!`);
             qrCodes.delete(deviceId);
+            io.to(`device_${deviceId}`).emit('status', { status: 'connected', phone_number: sock.user.id.split(':')[0] });
         }
 
         if (connection === 'close') {
@@ -110,7 +126,7 @@ async function getOrCreateSession(deviceId) {
             const errorMsg = (lastDisconnect?.error)?.message || 'No error message';
             const shouldReconnect = statusCode !== DisconnectReason.loggedOut && statusCode !== 405;
 
-            addLog(deviceId, `Connection FAIL: Status ${statusCode}, Reason: ${errorMsg}, Reconnecting: ${shouldReconnect}`);
+            addLog(deviceId, `Connection closed. Status: ${statusCode}, Reconnecting: ${shouldReconnect}`);
 
             if (statusCode === 405) {
                 addLog(deviceId, "Status 405 (Method Not Allowed) usually means the server IP is flagged/blocked or metadata is rejected.");
@@ -119,6 +135,7 @@ async function getOrCreateSession(deviceId) {
             if (sessions.get(deviceId) === sock) {
                 sessions.delete(deviceId);
                 qrCodes.delete(deviceId);
+                io.to(`device_${deviceId}`).emit('status', { status: 'disconnected', code: statusCode });
             }
 
             if (statusCode === 405 || statusCode === DisconnectReason.loggedOut) {
@@ -345,7 +362,15 @@ app.post('/disconnect/:deviceId', async (req, res) => {
     }
 });
 
+// Socket IO Connection Handling
+io.on('connection', (socket) => {
+    socket.on('join', (deviceId) => {
+        socket.join(`device_${deviceId}`);
+        console.log(`Socket client joined room: device_${deviceId}`);
+    });
+});
+
 // Start
-app.listen(PORT, () => {
-    console.log(`Baileys Gateway running on port ${PORT}`);
+server.listen(PORT, () => {
+    console.log(`Baileys Gateway with Socket.io running on port ${PORT}`);
 });

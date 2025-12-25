@@ -114,13 +114,58 @@
     </div>
 
     @push('scripts')
+        <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
         <script>
-            const deviceId = {{ $device->id }};
+            const deviceId = "{{ $device->id }}";
             let checkInterval;
             let qrInterval;
-
+            let logInterval;
             let retryCount = 0;
-            const maxRetries = 15; // 30 seconds (2s per retry)
+            const maxRetries = 15; // 30 seconds (2s interval)
+
+            // Socket.io initialization
+            let socket;
+            try {
+                // Try to connect to the gateway directly if possible
+                const gatewayUrl = "{{ \App\Models\Setting::getValue('gateway_url', 'http://localhost:3123') }}";
+                socket = io(gatewayUrl);
+
+                socket.on('connect', () => {
+                    console.log('Connected to socket.io gateway');
+                    socket.emit('join', deviceId);
+
+                    const container = document.getElementById('log-container');
+                    container.innerHTML += '<div class="text-green-500 italic mb-1">[System] Real-time link established!</div>';
+                });
+
+                socket.on('log', (message) => {
+                    const container = document.getElementById('log-container');
+                    const div = document.createElement('div');
+                    div.className = 'mb-1 text-slate-300';
+                    div.innerHTML = `<span class="text-primary-500">$</span> ${message}`;
+                    container.appendChild(div);
+                    container.scrollTop = container.scrollHeight;
+                });
+
+                socket.on('qr', (qrDataUrl) => {
+                    showQR(qrDataUrl);
+                });
+
+                socket.on('status', (data) => {
+                    if (data.status === 'connected') {
+                        showConnected(data.phone_number);
+                        clearInterval(checkInterval);
+                        clearInterval(qrInterval);
+                        clearInterval(logInterval);
+                    }
+                });
+
+                socket.on('connect_error', (err) => {
+                    console.warn('Socket.io connection failed, falling back to polling:', err.message);
+                });
+            } catch (e) {
+                console.warn('Socket.io init failed:', e);
+            }
 
             async function fetchQR(force = false) {
                 try {

@@ -106,20 +106,67 @@
                 </div>
                 <span class="text-xs font-mono text-slate-400">Node.js Gateway Logs</span>
             </div>
-            <div id="log-container" class="p-4 bg-slate-900 font-mono text-xs h-48 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-700">
+            <div id="log-container"
+                class="p-4 bg-slate-900 font-mono text-xs h-48 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-700">
                 <div class="text-slate-500 italic">Menunggu log dari gateway...</div>
             </div>
         </div>
     </div>
 
     @push('scripts')
+        <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
         <script>
-            const deviceId = {{ $device->id }};
+            const deviceId = "{{ $device->id }}";
             let checkInterval;
             let qrInterval;
-
+            let logInterval;
             let retryCount = 0;
-            const maxRetries = 15; // 30 seconds (2s per retry)
+            const maxRetries = 15; // 30 seconds (2s interval)
+
+            // Socket.io initialization
+            let socket;
+            try {
+                // Try to connect to the gateway directly if possible
+                // Using the dynamic gateway URL from settings or default
+                const gatewayUrl = "{{ \App\Models\Setting::getValue('gateway_url', 'http://localhost:3123') }}";
+                socket = io(gatewayUrl);
+
+                socket.on('connect', () => {
+                    console.log('Connected to socket.io gateway');
+                    socket.emit('join', deviceId);
+
+                    const container = document.getElementById('log-container');
+                    container.innerHTML += '<div class="text-green-500 italic mb-1">[System] Real-time link established!</div>';
+                });
+
+                socket.on('log', (message) => {
+                    const container = document.getElementById('log-container');
+                    const div = document.createElement('div');
+                    div.className = 'mb-1 text-slate-300';
+                    div.innerHTML = `<span class="text-primary-500">$</span> ${message}`;
+                    container.appendChild(div);
+                    container.scrollTop = container.scrollHeight;
+                });
+
+                socket.on('qr', (qrDataUrl) => {
+                    showQR(qrDataUrl);
+                });
+
+                socket.on('status', (data) => {
+                    if (data.status === 'connected') {
+                        showConnected(data.phone_number);
+                        clearInterval(checkInterval);
+                        clearInterval(qrInterval);
+                        clearInterval(logInterval);
+                    }
+                });
+
+                socket.on('connect_error', (err) => {
+                    console.warn('Socket.io connection failed, falling back to polling:', err.message);
+                });
+            } catch (e) {
+                console.warn('Socket.io init failed:', e);
+            }
 
             async function fetchQR(force = false) {
                 try {
@@ -181,7 +228,7 @@
                     const response = await fetch(`/admin/devices/${deviceId}/logs`);
                     const data = await response.json();
                     const container = document.getElementById('log-container');
-                    
+
                     if (data.logs && data.logs.length > 0) {
                         container.innerHTML = data.logs.map(log => `<div class="mb-1 text-slate-300"> <span class="text-primary-500">$</span> ${log}</div>`).join('');
                         container.scrollTop = container.scrollHeight;
