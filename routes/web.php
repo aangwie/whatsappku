@@ -86,6 +86,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/devices/{device}/connect', [AdminDeviceController::class, 'connect'])->name('devices.connect');
             Route::get('/devices/{device}/qr', [AdminDeviceController::class, 'getQrCode'])->name('devices.qr');
             Route::get('/devices/{device}/status', [AdminDeviceController::class, 'checkStatus'])->name('devices.status');
+            Route::get('/devices/{device}/logs', [AdminDeviceController::class, 'getLogs'])->name('devices.logs');
             Route::post('/devices/{device}/disconnect', [AdminDeviceController::class, 'disconnect'])->name('devices.disconnect');
             Route::delete('/devices/{device}', [AdminDeviceController::class, 'destroy'])->name('devices.destroy');
         });
@@ -104,6 +105,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/devices/{device}/connect', [DeviceController::class, 'connect'])->name('devices.connect');
             Route::get('/devices/{device}/qr', [DeviceController::class, 'getQrCode'])->name('devices.qr');
             Route::get('/devices/{device}/status', [DeviceController::class, 'checkStatus'])->name('devices.status');
+            Route::get('/devices/{device}/logs', [DeviceController::class, 'getLogs'])->name('devices.logs');
             Route::post('/devices/{device}/disconnect', [DeviceController::class, 'disconnect'])->name('devices.disconnect');
             Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])->name('devices.destroy');
 

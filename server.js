@@ -20,6 +20,18 @@ app.use(express.urlencoded({ extended: true }));
 // Store active socket connections and QR codes
 const sessions = new Map();
 const qrCodes = new Map();
+const deviceLogs = new Map(); // Store last 50 logs per device
+
+function addLog(deviceId, message) {
+    if (!deviceLogs.has(deviceId)) {
+        deviceLogs.set(deviceId, []);
+    }
+    const logs = deviceLogs.get(deviceId);
+    const timestamp = new Date().toLocaleTimeString();
+    logs.push(`[${timestamp}] ${message}`);
+    if (logs.length > 50) logs.shift(); // Keep last 50
+    console.log(`[Device ${deviceId}] ${message}`);
+}
 
 // Base session directory
 const SESSIONS_DIR = path.join(__dirname, '.baileys_auth');
@@ -67,27 +79,27 @@ async function getOrCreateSession(deviceId) {
     sock.ev.on('connection.update', async (update) => {
         const { connection, lastDisconnect, qr } = update;
 
-        console.log(`[Device ${deviceId}] Connection state: ${connection || 'updating...'}, QR available: ${!!qr}`);
+        addLog(deviceId, `Connection state: ${connection || 'updating...'}, QR available: ${!!qr}`);
 
         if (qr) {
-            console.log(`[Device ${deviceId}] QR Generated`);
+            addLog(deviceId, `QR Generated`);
             try {
                 const qrDataUrl = await qrcode.toDataURL(qr);
                 qrCodes.set(deviceId, qrDataUrl);
             } catch (err) {
-                console.error(`[Device ${deviceId}] QR conversion error:`, err);
+                addLog(deviceId, `QR conversion error: ${err.message}`);
             }
         }
 
         if (connection === 'open') {
-            console.log(`[Device ${deviceId}] Connected`);
+            addLog(deviceId, `Connected successfully!`);
             qrCodes.delete(deviceId);
         }
 
         if (connection === 'close') {
             const statusCode = (lastDisconnect?.error)?.output?.statusCode;
             const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
-            console.log(`[Device ${deviceId}] Connection closed. Status Code: ${statusCode}, Reason: ${lastDisconnect?.error}, Reconnecting: ${shouldReconnect}`);
+            addLog(deviceId, `Connection closed. Status: ${statusCode}, Reconnecting: ${shouldReconnect}`);
 
             // Cleanup
             sessions.delete(deviceId);
@@ -160,19 +172,29 @@ app.get('/qr/:deviceId', async (req, res) => {
 
         // Initialize if not exists
         if (!sock) {
-            console.log(`[Device ${deviceId}] Starting new session for QR request`);
+            addLog(deviceId, `Starting new session for QR request`);
             await getOrCreateSession(deviceId);
         } else {
-            console.log(`[Device ${deviceId}] QR request for existing session (Status: ${sock.user ? 'Connected' : 'Connecting'})`);
+            addLog(deviceId, `QR request for existing session (Status: ${sock.user ? 'Connected' : 'Connecting'})`);
         }
 
         // Wait a brief moment for QR generation
         res.json({ status: 'initializing', message: 'Generating QR code, please wait...' });
 
     } catch (error) {
-        console.error(`[Device ${deviceId}] QR Endpoint error:`, error);
+        addLog(deviceId, `QR Endpoint error: ${error.message}`);
         res.status(500).json({ error: error.message });
     }
+});
+
+/**
+ * Get Logs per Device
+ */
+app.get('/logs/:deviceId', (req, res) => {
+    const { deviceId } = req.params;
+    res.json({
+        logs: deviceLogs.get(deviceId) || []
+    });
 });
 
 /**

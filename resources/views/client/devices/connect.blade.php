@@ -91,8 +91,24 @@
                 <div>
                     <p class="text-sm text-yellow-300 font-medium">Biarkan halaman ini terbuka</p>
                     <p class="text-sm text-slate-400 mt-1">QR code akan diperbaharui otomatis. Pastikan WhatsApp gateway
-                        sudah berjalan di port 3123.</p>
+                        sudah berjalan.</p>
                 </div>
+            </div>
+        </div>
+
+        <!-- Log Monitoring Panel -->
+        <div class="mt-8 glass rounded-xl overflow-hidden">
+            <div class="bg-slate-800 px-4 py-2 border-b border-slate-700 flex items-center gap-2">
+                <div class="flex gap-1.5">
+                    <div class="w-3 h-3 rounded-full bg-red-500/50"></div>
+                    <div class="w-3 h-3 rounded-full bg-yellow-500/50"></div>
+                    <div class="w-3 h-3 rounded-full bg-green-500/50"></div>
+                </div>
+                <span class="text-xs font-mono text-slate-400">Node.js Gateway Logs</span>
+            </div>
+            <div id="log-container"
+                class="p-4 bg-slate-900 font-mono text-xs h-48 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-700">
+                <div class="text-slate-500 italic">Menunggu log dari gateway...</div>
             </div>
         </div>
     </div>
@@ -151,12 +167,28 @@
                         showConnected(data.phone_number);
                         clearInterval(checkInterval);
                         clearInterval(qrInterval);
+                        clearInterval(logInterval);
                     } else if (data.qr) {
                         // Status endpoint might also return QR
                         showQR(data.qr);
                     }
                 } catch (error) {
                     console.error('Pengecekan status gagal:', error);
+                }
+            }
+
+            async function fetchLogs() {
+                try {
+                    const response = await fetch(`/client/devices/${deviceId}/logs`);
+                    const data = await response.json();
+                    const container = document.getElementById('log-container');
+
+                    if (data.logs && data.logs.length > 0) {
+                        container.innerHTML = data.logs.map(log => `<div class="mb-1 text-slate-300"> <span class="text-primary-500">$</span> ${log}</div>`).join('');
+                        container.scrollTop = container.scrollHeight;
+                    }
+                } catch (error) {
+                    // Ignore
                 }
             }
 
@@ -200,6 +232,8 @@
             // Initial fetch and periodic status check
             fetchQR();
             checkInterval = setInterval(checkStatus, 2000);
+            fetchLogs();
+            logInterval = setInterval(fetchLogs, 3000);
         </script>
     @endpush
 @endsection

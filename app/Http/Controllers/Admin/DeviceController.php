@@ -169,4 +169,22 @@ class DeviceController extends Controller
         return redirect()->route('admin.devices.index')
             ->with('success', 'Device deleted successfully.');
     }
+
+    /**
+     * Get device logs from gateway
+     */
+    public function getLogs(Device $device)
+    {
+        if ($device->user_id != auth()->id()) {
+            return response()->json(['logs' => ['Unauthorized']], 403);
+        }
+
+        try {
+            $gatewayUrl = Setting::getValue('gateway_url', env('WHATSAPP_GATEWAY_URL', 'http://localhost:3123'));
+            $response = Http::timeout(5)->get("{$gatewayUrl}/logs/{$device->id}");
+            return response()->json($response->json());
+        } catch (\Exception $e) {
+            return response()->json(['logs' => ['Gateway logs not available']]);
+        }
+    }
 }
