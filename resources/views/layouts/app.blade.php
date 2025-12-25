@@ -7,6 +7,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'WhatsApp Gateway') - WhatsAppKu</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.tailwindcss.min.css">
     <script>
         tailwind.config = {
@@ -157,58 +158,71 @@
                             </svg>
                             Perangkat Saya
                         </a>
-                        <a href="{{ route('documentation') }}"
-                            class="flex items-center gap-3 px-4 py-3 rounded-lg transition-all {{ request()->routeIs('documentation') ? 'bg-primary-600 text-white glow-green' : 'hover:bg-slate-700/50 text-slate-300' }}">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                            Dokumentasi API
-                        </a>
-                        <a href="{{ route('admin.guide') }}"
-                            class="flex items-center gap-3 px-4 py-3 rounded-lg transition-all {{ request()->routeIs('admin.guide') ? 'bg-primary-600 text-white glow-green' : 'hover:bg-slate-700/50 text-slate-300' }}">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                            </svg>
-                            Panduan Instalasi
-                        </a>
-                        <a href="{{ route('admin.smtp.index') }}"
-                            class="flex items-center gap-3 px-4 py-3 rounded-lg transition-all {{ request()->routeIs('admin.smtp.*') ? 'bg-primary-600 text-white glow-green' : 'hover:bg-slate-700/50 text-slate-300' }}">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                            </svg>
-                            Pengaturan SMTP
-                        </a>
-                        <a href="{{ route('admin.settings.index') }}"
-                            class="flex items-center gap-3 px-4 py-3 rounded-lg transition-all {{ request()->routeIs('admin.settings.*') ? 'bg-primary-600 text-white glow-green' : 'hover:bg-slate-700/50 text-slate-300' }}">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                            </svg>
-                            Pengaturan Sistem
-                        </a>
-                        <a href="{{ route('admin.update.index') }}"
-                            class="flex items-center gap-3 px-4 py-3 rounded-lg transition-all {{ request()->routeIs('admin.update.*') ? 'bg-primary-600 text-white glow-green' : 'hover:bg-slate-700/50 text-slate-300' }}">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                            </svg>
-                            Update Aplikasi
-                        </a>
-                        <a href="{{ route('admin.profile.index') }}"
-                            class="flex items-center gap-3 px-4 py-3 rounded-lg transition-all {{ request()->routeIs('admin.profile.*') ? 'bg-primary-600 text-white glow-green' : 'hover:bg-slate-700/50 text-slate-300' }}">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                            </svg>
-                            Pengaturan Akun
-                        </a>
+                        <!-- Dokumentasi Group -->
+                        <div x-data="{ open: {{ (request()->routeIs('documentation') || request()->routeIs('admin.guide')) ? 'true' : 'false' }} }">
+                            <button @click="open = !open"
+                                class="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-lg transition-all hover:bg-slate-700/50 text-slate-300 group">
+                                <div class="flex items-center gap-3">
+                                    <svg class="w-5 h-5 text-slate-400 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                                    </svg>
+                                    <span class="group-hover:text-white transition-colors">Dokumentasi</span>
+                                </div>
+                                <svg class="w-4 h-4 transition-transform duration-200" :class="open ? 'rotate-180' : ''" fill="none"
+                                    stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div x-show="open" x-transition:enter="transition ease-out duration-100" x-transition:enter-start="opacity-0 -translate-y-2" x-transition:enter-end="opacity-100 translate-y-0" class="pl-12 space-y-1 mt-1">
+                                <a href="{{ route('documentation') }}"
+                                    class="block py-2 text-sm transition-all {{ request()->routeIs('documentation') ? 'text-primary-400 font-medium' : 'text-slate-400 hover:text-white' }}">
+                                    Dokumentasi API
+                                </a>
+                                <a href="{{ route('admin.guide') }}"
+                                    class="block py-2 text-sm transition-all {{ request()->routeIs('admin.guide') ? 'text-primary-400 font-medium' : 'text-slate-400 hover:text-white' }}">
+                                    Panduan Instalasi
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Pengaturan Group -->
+                        <div x-data="{ open: {{ (request()->routeIs('admin.smtp.*') || request()->routeIs('admin.settings.*') || request()->routeIs('admin.update.*') || request()->routeIs('admin.profile.*')) ? 'true' : 'false' }} }">
+                            <button @click="open = !open"
+                                class="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-lg transition-all hover:bg-slate-700/50 text-slate-300 group">
+                                <div class="flex items-center gap-3">
+                                    <svg class="w-5 h-5 text-slate-400 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    </svg>
+                                    <span class="group-hover:text-white transition-colors">Pengaturan</span>
+                                </div>
+                                <svg class="w-4 h-4 transition-transform duration-200" :class="open ? 'rotate-180' : ''" fill="none"
+                                    stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div x-show="open" x-transition:enter="transition ease-out duration-100" x-transition:enter-start="opacity-0 -translate-y-2" x-transition:enter-end="opacity-100 translate-y-0" class="pl-12 space-y-1 mt-1">
+                                <a href="{{ route('admin.smtp.index') }}"
+                                    class="block py-2 text-sm transition-all {{ request()->routeIs('admin.smtp.*') ? 'text-primary-400 font-medium' : 'text-slate-400 hover:text-white' }}">
+                                    Pengaturan SMTP
+                                </a>
+                                <a href="{{ route('admin.settings.index') }}"
+                                    class="block py-2 text-sm transition-all {{ request()->routeIs('admin.settings.*') ? 'text-primary-400 font-medium' : 'text-slate-400 hover:text-white' }}">
+                                    Pengaturan Sistem
+                                </a>
+                                <a href="{{ route('admin.update.index') }}"
+                                    class="block py-2 text-sm transition-all {{ request()->routeIs('admin.update.*') ? 'text-primary-400 font-medium' : 'text-slate-400 hover:text-white' }}">
+                                    Update Aplikasi
+                                </a>
+                                <a href="{{ route('admin.profile.index') }}"
+                                    class="block py-2 text-sm transition-all {{ request()->routeIs('admin.profile.*') ? 'text-primary-400 font-medium' : 'text-slate-400 hover:text-white' }}">
+                                    Pengaturan Akun
+                                </a>
+                            </div>
+                        </div>
                     @else
                         <a href="{{ route('client.dashboard') }}"
                             class="flex items-center gap-3 px-4 py-3 rounded-lg transition-all {{ request()->routeIs('client.dashboard') ? 'bg-primary-600 text-white glow-green' : 'hover:bg-slate-700/50 text-slate-300' }}">
