@@ -1,6 +1,13 @@
 import express from 'express';
 import cors from 'cors';
-import { makeWASocket, useMultiFileAuthState, DisconnectReason, Browsers, delay } from '@whiskeysockets/baileys';
+import {
+    makeWASocket,
+    useMultiFileAuthState,
+    DisconnectReason,
+    Browsers,
+    delay,
+    fetchLatestBaileysVersion
+} from '@whiskeysockets/baileys';
 import pino from 'pino';
 import qrcode from 'qrcode';
 import path from 'path';
@@ -84,8 +91,12 @@ async function getOrCreateSession(deviceId) {
     const sessionDir = path.join(SESSIONS_DIR, `device_${deviceId}`);
     const { state, saveCreds } = await useMultiFileAuthState(sessionDir);
 
+    const { version, isLatest } = await fetchLatestBaileysVersion();
+    addLog(deviceId, `Using Baileys version: ${version.join('.')} (Latest: ${isLatest})`);
+
     const sock = makeWASocket({
         auth: state,
+        version: version,
         printQRInTerminal: false,
         logger: pino({ level: 'info' }), // Increased log level for debugging
         browser: Browsers.ubuntu('Chrome'),
