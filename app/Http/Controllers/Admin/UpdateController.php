@@ -119,6 +119,13 @@ class UpdateController extends Controller
             // Warning: This wipes local changes
             $this->runGitCommand(['git', 'reset', '--hard', 'origin/main']);
 
+            // Clear cache after reset
+            try {
+                \Illuminate\Support\Facades\Artisan::call('optimize:clear');
+            } catch (\Exception $e) {
+                // Ignore
+            }
+
             return response()->json([
                 'success' => true,
                 'message' => 'Repository berhasil diinisialisasi dan disinkronkan.'
@@ -152,13 +159,13 @@ class UpdateController extends Controller
 
             // Pull
             // We use Process to hide secrets from output if possible, but manual masking needed for logs
-            $output = $this->runGitCommand(['git', 'pull', $authUrl]);
+            $output = $this->runGitCommand(['git', 'pull', 'origin', 'main']);
 
             // Optimization: Run artisan commands after pull
             // migrate, cache:clear, etc.
             try {
                 \Illuminate\Support\Facades\Artisan::call('migrate --force');
-                \Illuminate\Support\Facades\Artisan::call('cache:clear');
+                \Illuminate\Support\Facades\Artisan::call('optimize:clear');
             } catch (\Exception $e) {
                 // Ignore migration errors, but log them
                 Log::error("Migration failed after update: " . $e->getMessage());

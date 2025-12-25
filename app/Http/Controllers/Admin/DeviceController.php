@@ -58,7 +58,7 @@ class DeviceController extends Controller
     public function connect(Device $device)
     {
         if ($device->user_id !== auth()->id()) {
-            abort(404);
+            abort(403, 'Keamanan: Perangkat ini bukan milik akun Anda.');
         }
 
         return view('admin.devices.connect', compact('device'));
@@ -128,7 +128,7 @@ class DeviceController extends Controller
     public function disconnect(Device $device)
     {
         if ($device->user_id !== auth()->id()) {
-            abort(404);
+            abort(403, 'Keamanan: Perangkat ini bukan milik akun Anda.');
         }
 
         try {
@@ -152,7 +152,7 @@ class DeviceController extends Controller
     public function destroy(Device $device)
     {
         if ($device->user_id !== auth()->id()) {
-            abort(404);
+            abort(403, 'Keamanan: Perangkat ini bukan milik akun Anda.');
         }
 
         // Try to disconnect from gateway first

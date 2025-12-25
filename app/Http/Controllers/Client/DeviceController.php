@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
 use App\Models\Device;
+use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -68,7 +69,7 @@ class DeviceController extends Controller
     public function connect(Device $device)
     {
         if ($device->user_id !== auth()->id()) {
-            abort(404);
+            abort(403, 'Keamanan: Perangkat ini bukan milik akun Anda.');
         }
 
         return view('client.devices.connect', compact('device'));
@@ -84,7 +85,8 @@ class DeviceController extends Controller
         }
 
         try {
-            $response = Http::timeout(30)->get("http://localhost:3123/qr/{$device->id}");
+            $gatewayUrl = Setting::getValue('gateway_url', env('WHATSAPP_GATEWAY_URL', 'http://localhost:3123'));
+            $response = Http::timeout(30)->get("{$gatewayUrl}/qr/{$device->id}");
 
             if ($response->successful()) {
                 return response()->json($response->json());
@@ -106,7 +108,8 @@ class DeviceController extends Controller
         }
 
         try {
-            $response = Http::timeout(10)->get("http://localhost:3123/status/{$device->id}");
+            $gatewayUrl = Setting::getValue('gateway_url', env('WHATSAPP_GATEWAY_URL', 'http://localhost:3123'));
+            $response = Http::timeout(10)->get("{$gatewayUrl}/status/{$device->id}");
 
             if ($response->successful()) {
                 $data = $response->json();
@@ -136,11 +139,12 @@ class DeviceController extends Controller
     public function disconnect(Device $device)
     {
         if ($device->user_id !== auth()->id()) {
-            abort(404);
+            abort(403, 'Keamanan: Perangkat ini bukan milik akun Anda.');
         }
 
         try {
-            Http::timeout(10)->post("http://localhost:3123/disconnect/{$device->id}");
+            $gatewayUrl = Setting::getValue('gateway_url', env('WHATSAPP_GATEWAY_URL', 'http://localhost:3123'));
+            Http::timeout(10)->post("{$gatewayUrl}/disconnect/{$device->id}");
         } catch (\Exception $e) {
             // Gateway might be offline, just update local status
         }
@@ -159,12 +163,13 @@ class DeviceController extends Controller
     public function destroy(Device $device)
     {
         if ($device->user_id !== auth()->id()) {
-            abort(404);
+            abort(403, 'Keamanan: Perangkat ini bukan milik akun Anda.');
         }
 
         // Try to disconnect from gateway first
         try {
-            Http::timeout(10)->post("http://localhost:3123/disconnect/{$device->id}");
+            $gatewayUrl = Setting::getValue('gateway_url', env('WHATSAPP_GATEWAY_URL', 'http://localhost:3123'));
+            Http::timeout(10)->post("{$gatewayUrl}/disconnect/{$device->id}");
         } catch (\Exception $e) {
             // Gateway might be offline
         }
