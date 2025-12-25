@@ -74,9 +74,10 @@ async function getOrCreateSession(deviceId) {
         auth: state,
         printQRInTerminal: false,
         logger: pino({ level: 'info' }), // Increased log level for debugging
-        browser: ['Ubuntu', 'Chrome', '20.0.04'],
+        browser: Browsers.ubuntu('Chrome'),
         syncFullHistory: false,
         connectTimeoutMs: 60000,
+        printQRInTerminal: false,
         defaultQueryTimeoutMs: 0,
         keepAliveIntervalMs: 10000
     });
@@ -107,8 +108,14 @@ async function getOrCreateSession(deviceId) {
 
         if (connection === 'close') {
             const statusCode = (lastDisconnect?.error)?.output?.statusCode;
-            const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
+            const shouldReconnect = statusCode !== DisconnectReason.loggedOut && statusCode !== 405;
             addLog(deviceId, `Connection closed. Status: ${statusCode}, Reconnecting: ${shouldReconnect}`);
+
+            // If status is 405 (Method Not Allowed / Disallowed), it's often a session or metadata issue.
+            // Better to clear it.
+            if (statusCode === 405) {
+                addLog(deviceId, `Critical Error 405: Session might be invalid or metadata mismatch. Clearing session...`);
+            }
 
             if (sessions.get(deviceId) === sock) {
                 sessions.delete(deviceId);
