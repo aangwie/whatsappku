@@ -53,6 +53,9 @@ Route::middleware('auth')->group(function () {
         ->group(function () {
             Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
             Route::get('/gateway-status', [AdminDashboardController::class, 'gatewayStatus'])->name('gateway.status');
+            Route::get('/installation-guide', function () {
+                return view('admin.guide');
+            })->name('guide');
 
             // Client management
             Route::resource('clients', ClientController::class)->except(['show']);

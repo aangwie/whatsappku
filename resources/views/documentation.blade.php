@@ -75,18 +75,26 @@
                         </thead>
                         <tbody class="divide-y divide-slate-700/50">
                             <tr>
-                                <td class="py-3 px-4"><code class="text-primary-400">host</code></td>
+                                <td class="py-3 px-4"><code class="text-primary-400">nomor_pengirim</code></td>
                                 <td class="py-3 px-4 text-slate-300">string</td>
                                 <td class="py-3 px-4"><span
                                         class="px-2 py-1 rounded-full bg-red-500/20 text-red-400 text-xs">Ya</span></td>
-                                <td class="py-3 px-4 text-slate-300">URL host API (contoh: {{ url('/') }})</td>
+                                <td class="py-3 px-4 text-slate-300">Nomor pengirim yang sudah terhubung (contoh: 62812xxx)
+                                </td>
                             </tr>
                             <tr>
-                                <td class="py-3 px-4"><code class="text-primary-400">sender_number</code></td>
+                                <td class="py-3 px-4"><code class="text-primary-400">nomor_penerima</code></td>
                                 <td class="py-3 px-4 text-slate-300">string</td>
                                 <td class="py-3 px-4"><span
                                         class="px-2 py-1 rounded-full bg-red-500/20 text-red-400 text-xs">Ya</span></td>
-                                <td class="py-3 px-4 text-slate-300">Nomor pengirim yang terhubung (format: 628xxx)</td>
+                                <td class="py-3 px-4 text-slate-300">Nomor tujuan (format: 628xxx)</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-4"><code class="text-primary-400">pesan</code></td>
+                                <td class="py-3 px-4 text-slate-300">string</td>
+                                <td class="py-3 px-4"><span
+                                        class="px-2 py-1 rounded-full bg-red-500/20 text-red-400 text-xs">Ya</span></td>
+                                <td class="py-3 px-4 text-slate-300">Isi pesan teks yang akan dikirim</td>
                             </tr>
                             <tr>
                                 <td class="py-3 px-4"><code class="text-primary-400">api_key</code></td>
@@ -95,20 +103,6 @@
                                         class="px-2 py-1 rounded-full bg-red-500/20 text-red-400 text-xs">Ya</span></td>
                                 <td class="py-3 px-4 text-slate-300">API key untuk autentikasi</td>
                             </tr>
-                            <tr>
-                                <td class="py-3 px-4"><code class="text-primary-400">recipient</code></td>
-                                <td class="py-3 px-4 text-slate-300">string</td>
-                                <td class="py-3 px-4"><span
-                                        class="px-2 py-1 rounded-full bg-red-500/20 text-red-400 text-xs">Ya</span></td>
-                                <td class="py-3 px-4 text-slate-300">Nomor penerima (format: 628xxx)</td>
-                            </tr>
-                            <tr>
-                                <td class="py-3 px-4"><code class="text-primary-400">message</code></td>
-                                <td class="py-3 px-4 text-slate-300">string</td>
-                                <td class="py-3 px-4"><span
-                                        class="px-2 py-1 rounded-full bg-red-500/20 text-red-400 text-xs">Ya</span></td>
-                                <td class="py-3 px-4 text-slate-300">Isi pesan yang akan dikirim</td>
-                            </tr>
                         </tbody>
                     </table>
                 </div>
@@ -116,14 +110,10 @@
                 <h3 class="text-lg font-medium text-white mb-3">Contoh Request (cURL)</h3>
                 <div class="relative">
                     <pre class="p-4 rounded-lg bg-slate-900 text-slate-300 text-sm overflow-x-auto"><code>curl -X POST {{ url('/send-message') }} \
-      -H "Content-Type: application/json" \
-      -d '{
-        "host": "{{ url('/') }}",
-        "sender_number": "628123456789",
-        "api_key": "YOUR_API_KEY",
-        "recipient": "628987654321",
-        "message": "Halo dari WhatsAppKu!"
-      }'</code></pre>
+          -d "nomor_pengirim=628123456789" \
+          -d "api_key=YOUR_API_KEY" \
+          -d "nomor_penerima=628987654321" \
+          -d "pesan=Halo dari WhatsAppKu!"</code></pre>
                     <button onclick="copyCode(this)"
                         class="absolute top-2 right-2 p-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-400 hover:text-white transition-colors">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -136,26 +126,25 @@
                 <h3 class="text-lg font-medium text-white mt-6 mb-3">Contoh Request (PHP)</h3>
                 <div class="relative">
                     <pre class="p-4 rounded-lg bg-slate-900 text-slate-300 text-sm overflow-x-auto"><code>&lt;?php
-        $data = [
-            'host' => '{{ url('/') }}',
-            'sender_number' => '628123456789',
-            'api_key' => 'YOUR_API_KEY',
-            'recipient' => '628987654321',
-            'message' => 'Halo dari WhatsAppKu!'
-        ];
+            $data = [
+                'nomor_pengirim' => '628123456789',
+                'api_key' => 'YOUR_API_KEY',
+                'nomor_penerima' => '628987654321',
+                'pesan' => 'Halo dari WhatsAppKu!'
+            ];
 
-        $ch = curl_init('{{ url('/send-message') }}');
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
-        curl_setopt($ch, CURLOPT_HTTPHEADER, [
-            'Content-Type: application/json'
-        ]);
+            $ch = curl_init('{{ url('/send-message') }}');
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_POST, true);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
+            curl_setopt($ch, CURLOPT_HTTPHEADER, [
+                'Content-Type: application/json'
+            ]);
 
-        $response = curl_exec($ch);
-        curl_close($ch);
+            $response = curl_exec($ch);
+            curl_close($ch);
 
-        echo $response;</code></pre>
+            echo $response;</code></pre>
                     <button onclick="copyCode(this)"
                         class="absolute top-2 right-2 p-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-400 hover:text-white transition-colors">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -167,20 +156,20 @@
 
                 <h3 class="text-lg font-medium text-white mt-6 mb-3">Contoh Response Sukses</h3>
                 <pre class="p-4 rounded-lg bg-slate-900 text-slate-300 text-sm overflow-x-auto"><code>{
-            "success": true,
-            "message": "Pesan berhasil dikirim",
-            "data": {
-                "message_id": "abc123xyz",
-                "recipient": "628987654321",
-                "status": "sent"
-            }
-        }</code></pre>
+                "success": true,
+                "message": "Pesan berhasil dikirim",
+                "data": {
+                    "message_id": "abc123xyz",
+                    "recipient": "628987654321",
+                    "status": "sent"
+                }
+            }</code></pre>
 
                 <h3 class="text-lg font-medium text-white mt-6 mb-3">Contoh Response Error</h3>
                 <pre class="p-4 rounded-lg bg-slate-900 text-slate-300 text-sm overflow-x-auto"><code>{
-            "success": false,
-            "error": "Perangkat tidak terhubung"
-        }</code></pre>
+                "success": false,
+                "error": "Perangkat tidak terhubung"
+            }</code></pre>
             </div>
 
             <!-- Status Endpoint -->
@@ -220,20 +209,20 @@
 
                 <h3 class="text-lg font-medium text-white mt-6 mb-3">Contoh Response</h3>
                 <pre class="p-4 rounded-lg bg-slate-900 text-slate-300 text-sm overflow-x-auto"><code>{
-            "success": true,
-            "data": {
-                "devices": [
-                    {
-                        "id": 1,
-                        "name": "HP Utama",
-                        "phone_number": "628123456789",
-                        "status": "connected"
-                    }
-                ],
-                "total_devices": 1,
-                "connected_devices": 1
-            }
-        }</code></pre>
+                "success": true,
+                "data": {
+                    "devices": [
+                        {
+                            "id": 1,
+                            "name": "HP Utama",
+                            "phone_number": "628123456789",
+                            "status": "connected"
+                        }
+                    ],
+                    "total_devices": 1,
+                    "connected_devices": 1
+                }
+            }</code></pre>
             </div>
 
             <!-- Error Codes -->
@@ -258,7 +247,8 @@
                             </tr>
                             <tr>
                                 <td class="py-3 px-4"><code class="text-yellow-400">404</code></td>
-                                <td class="py-3 px-4 text-slate-300">Perangkat dengan sender_number tidak ditemukan</td>
+                                <td class="py-3 px-4 text-slate-300">Perangkat dengan nomor_pengirim tidak ditemukan atau
+                                    offline</td>
                             </tr>
                             <tr>
                                 <td class="py-3 px-4"><code class="text-red-400">500</code></td>

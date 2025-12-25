@@ -38,6 +38,7 @@ const sessions = new Map();
 const qrCodes = new Map();
 const deviceLogs = new Map(); // Store last 50 logs per device
 const initializingSessions = new Set(); // Prevent duplicate inits
+const phoneToDevice = new Map(); // Map phone number to deviceId
 
 function addLog(deviceId, message) {
     if (!deviceLogs.has(deviceId)) {
@@ -146,10 +147,12 @@ async function getOrCreateSession(deviceId) {
             }
 
             if (connection === 'open') {
-                addLog(deviceId, `Connected successfully!`);
+                const phoneNumber = sock.user.id.split(':')[0];
+                addLog(deviceId, `Connected successfully as ${phoneNumber}!`);
                 qrCodes.delete(deviceId);
                 initializingSessions.delete(deviceId);
-                io.to(`device_${deviceId}`).emit('status', { status: 'connected', phone_number: sock.user.id.split(':')[0] });
+                phoneToDevice.set(phoneNumber, deviceId);
+                io.to(`device_${deviceId}`).emit('status', { status: 'connected', phone_number: phoneNumber });
             }
 
             if (connection === 'close') {
@@ -327,37 +330,48 @@ app.get('/status/:deviceId', async (req, res) => {
  * Send Message
  */
 app.post('/send', async (req, res) => {
-    const { device_id, recipient, message } = req.body;
+    const { device_id, sender, recipient, message, nomor_pengirim, nomor_penerima, pesan, api_key } = req.body;
 
-    if (!device_id || !recipient || !message) {
-        return res.status(400).json({ error: 'Missing required fields' });
+    // Mapping new parameter names
+    let finalDeviceId = device_id;
+    let finalRecipient = nomor_penerima || recipient;
+    let finalMessage = pesan || message;
+    let finalSender = nomor_pengirim || sender;
+
+    // If device_id is missing, try to find by sender phone number
+    if (!finalDeviceId && finalSender) {
+        finalDeviceId = phoneToDevice.get(finalSender.replace(/[^0-9]/g, ''));
+    }
+
+    if (!finalDeviceId || !finalRecipient || !finalMessage) {
+        return res.status(400).json({ error: 'Missing required fields (nomor_pengirim/device_id, nomor_penerima, pesan)' });
     }
 
     try {
-        let sock = sessions.get(String(device_id));
+        let sock = sessions.get(String(finalDeviceId));
 
         if (!sock) {
             // Try to restore session
-            if (fs.existsSync(path.join(SESSIONS_DIR, `device_${device_id}`))) {
-                sock = await getOrCreateSession(String(device_id));
-                // Wait for connection
+            if (fs.existsSync(path.join(SESSIONS_DIR, `device_${finalDeviceId}`))) {
+                sock = await getOrCreateSession(String(finalDeviceId));
+                // Wait briefly for connection
                 await delay(2000);
             } else {
-                return res.status(400).json({ error: 'Device not connected' });
+                return res.status(400).json({ error: `Device ${finalDeviceId} not connected or specialized session not found.` });
             }
         }
 
         // Wait for socket to be open
         // (Baileys automatically queues logic, but we should check simple status)
 
-        let formattedRecipient = recipient.replace(/[^0-9]/g, '');
+        let formattedRecipient = finalRecipient.replace(/[^0-9]/g, '');
         if (!formattedRecipient.endsWith('@s.whatsapp.net')) {
             formattedRecipient += '@s.whatsapp.net';
         }
 
-        const sentMsg = await sock.sendMessage(formattedRecipient, { text: message });
+        const sentMsg = await sock.sendMessage(formattedRecipient, { text: finalMessage });
 
-        console.log(`[Device ${device_id}] Sent to ${formattedRecipient}`);
+        console.log(`[Device ${finalDeviceId}] Sent to ${formattedRecipient}`);
 
         res.json({
             success: true,

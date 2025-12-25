@@ -15,24 +15,27 @@ class ApiController extends Controller
      * Send a WhatsApp message
      * 
      * Parameters:
-     * - host: The application host URL (required for documentation purposes)
-     * - sender_number: The sender phone number (device's phone number)
-     * - recipient: The recipient phone number
-     * - message: The message content
-     * - api_key: The client's API key (validated by middleware)
+     * - nomor_pengirim: The sender phone number (device's phone number)
+     * - nomor_penerima: The recipient phone number
+     * - pesan: The message content
+     * - api_key: The client's API key (validated by middleware or passed in body)
      */
     public function send(Request $request)
     {
         $validated = $request->validate([
-            'sender_number' => 'required|string|max:20',
-            'recipient' => 'required|string|max:20',
-            'message' => 'required|string|max:4096',
-            'host' => 'nullable|string',
+            'nomor_pengirim' => 'required|string|max:20',
+            'nomor_penerima' => 'required|string|max:20',
+            'pesan' => 'required|string|max:4096',
+            'api_key' => 'nullable|string',
         ]);
 
+        $senderNumber = $request->input('nomor_pengirim');
+        $recipient = $request->input('nomor_penerima');
+        $message = $request->input('pesan');
+
         // Format phone number: change 08xxx to 628xxx
-        if (substr($validated['recipient'], 0, 1) === '0') {
-            $validated['recipient'] = '62' . substr($validated['recipient'], 1);
+        if (substr($recipient, 0, 1) === '0') {
+            $recipient = '62' . substr($recipient, 1);
         }
 
         $user = $request->input('api_user');
@@ -42,14 +45,14 @@ class ApiController extends Controller
 
         // Find device by sender phone number
         $device = $user->devices()
-            ->where('phone_number', $validated['sender_number'])
+            ->where('phone_number', $senderNumber)
             ->where('status', 'connected')
             ->first();
 
         if (!$device) {
             return response()->json([
                 'success' => false,
-                'error' => 'Perangkat tidak ditemukan dengan nomor pengirim: ' . $validated['sender_number']
+                'error' => 'Perangkat tidak ditemukan atau belum terhubung dengan nomor pengirim: ' . $senderNumber
             ], 404);
         }
 
@@ -57,8 +60,8 @@ class ApiController extends Controller
             $response = Http::timeout(30)->post("{$gatewayUrl}/send", [
                 'device_id' => $device->id,
                 'sender' => $device->phone_number,
-                'recipient' => $validated['recipient'],
-                'message' => $validated['message'],
+                'recipient' => $recipient,
+                'message' => $message,
             ]);
 
             if ($response->successful()) {
@@ -66,17 +69,17 @@ class ApiController extends Controller
                     'user_id' => $user->id,
                     'device_id' => $device->id,
                     'sender' => $device->phone_number,
-                    'recipient' => $validated['recipient'],
-                    'content' => $validated['message'],
+                    'recipient' => $recipient,
+                    'content' => $message,
                     'status' => 'sent',
                 ]);
 
                 return response()->json([
                     'success' => true,
-                    'message' => 'Message sent successfully',
+                    'message' => 'Pesan berhasil dikirim',
                     'data' => [
                         'sender' => $device->phone_number,
-                        'recipient' => $validated['recipient'],
+                        'recipient' => $recipient,
                         'timestamp' => now()->toIso8601String(),
                     ]
                 ]);
@@ -88,8 +91,8 @@ class ApiController extends Controller
                 'user_id' => $user->id,
                 'device_id' => $device->id,
                 'sender' => $device->phone_number,
-                'recipient' => $validated['recipient'],
-                'content' => $validated['message'],
+                'recipient' => $recipient,
+                'content' => $message,
                 'status' => 'failed',
                 'error_message' => $error,
             ]);
@@ -104,8 +107,8 @@ class ApiController extends Controller
                 'user_id' => $user->id,
                 'device_id' => $device->id,
                 'sender' => $device->phone_number,
-                'recipient' => $validated['recipient'],
-                'content' => $validated['message'],
+                'recipient' => $recipient,
+                'content' => $message,
                 'status' => 'failed',
                 'error_message' => $e->getMessage(),
             ]);
