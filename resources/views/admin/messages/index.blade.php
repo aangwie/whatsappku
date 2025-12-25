@@ -80,7 +80,21 @@
 
     <!-- Recent Messages with DataTables -->
     <div class="glass rounded-xl p-6">
-        <h2 class="text-xl font-semibold text-white mb-6">Riwayat Pesan</h2>
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-semibold text-white">Riwayat Pesan</h2>
+            @if($recentMessages->count() > 0)
+                <form action="{{ route('admin.messages.delete-all') }}" method="POST" onsubmit="return confirm('Hapus seluruh riwayat pesan?');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-medium transition-colors text-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                        Hapus Semua
+                    </button>
+                </form>
+            @endif
+        </div>
 
         @if($recentMessages->count() > 0)
             <div class="overflow-x-auto">

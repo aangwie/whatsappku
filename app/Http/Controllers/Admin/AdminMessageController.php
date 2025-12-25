@@ -90,4 +90,13 @@ class AdminMessageController extends Controller
             return back()->withErrors(['message' => 'Gateway error: ' . $e->getMessage()]);
         }
     }
+
+    /**
+     * Delete all message history
+     */
+    public function deleteAll()
+    {
+        Message::truncate();
+        return back()->with('success', 'Seluruh riwayat pesan telah dihapus!');
+    }
 }

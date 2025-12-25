@@ -65,6 +65,7 @@ Route::middleware('auth')->group(function () {
             // Messages
             Route::get('/messages', [AdminMessageController::class, 'index'])->name('messages.index');
             Route::post('/messages/send', [AdminMessageController::class, 'send'])->name('messages.send');
+            Route::delete('/messages/delete-all', [AdminMessageController::class, 'deleteAll'])->name('messages.delete-all');
 
             // SMTP Settings
             Route::get('/smtp', [SmtpController::class, 'index'])->name('smtp.index');
