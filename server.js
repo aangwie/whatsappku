@@ -6,6 +6,8 @@ import qrcode from 'qrcode';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import pkg from '@whiskeysockets/baileys/package.json' assert { type: 'json' };
+const BAILEYS_VERSION = pkg.version;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -74,7 +76,7 @@ async function getOrCreateSession(deviceId) {
         auth: state,
         printQRInTerminal: false,
         logger: pino({ level: 'info' }), // Increased log level for debugging
-        browser: ['Chrome (Linux)', 'Chrome', '131.0.0.0'],
+        browser: Browsers.macOS('Desktop'), // Using Desktop default
         syncFullHistory: false,
         connectTimeoutMs: 60000,
         defaultQueryTimeoutMs: 0,
@@ -107,8 +109,14 @@ async function getOrCreateSession(deviceId) {
 
         if (connection === 'close') {
             const statusCode = (lastDisconnect?.error)?.output?.statusCode;
+            const errorMsg = (lastDisconnect?.error)?.message || 'No error message';
             const shouldReconnect = statusCode !== DisconnectReason.loggedOut && statusCode !== 405;
-            addLog(deviceId, `Connection closed. Status: ${statusCode}, Reconnecting: ${shouldReconnect}`);
+
+            addLog(deviceId, `Connection FAIL: Status ${statusCode}, Reason: ${errorMsg}, Reconnecting: ${shouldReconnect}`);
+
+            if (statusCode === 405) {
+                addLog(deviceId, "Status 405 (Method Not Allowed) usually means the server IP is flagged/blocked or metadata is rejected.");
+            }
 
             if (sessions.get(deviceId) === sock) {
                 sessions.delete(deviceId);
@@ -165,6 +173,7 @@ app.get('/health', async (req, res) => {
     res.json({
         status: 'ok',
         engine: 'Baileys',
+        version: BAILEYS_VERSION,
         activeSessions: sessions.size,
         dns: dnsOk ? 'Connected' : 'Failed (Cannot resolve web.whatsapp.com)'
     });
