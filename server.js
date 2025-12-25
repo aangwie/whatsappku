@@ -37,6 +37,7 @@ app.use(express.urlencoded({ extended: true }));
 const sessions = new Map();
 const qrCodes = new Map();
 const deviceLogs = new Map(); // Store last 50 logs per device
+const initializingSessions = new Set(); // Prevent duplicate inits
 
 function addLog(deviceId, message) {
     if (!deviceLogs.has(deviceId)) {
@@ -88,100 +89,122 @@ async function getOrCreateSession(deviceId) {
         return sessions.get(deviceId);
     }
 
-    const sessionDir = path.join(SESSIONS_DIR, `device_${deviceId}`);
-    const { state, saveCreds } = await useMultiFileAuthState(sessionDir);
+    if (initializingSessions.has(deviceId)) {
+        addLog(deviceId, "Session already initializing, skipping duplicate call.");
+        return null;
+    }
 
-    const { version, isLatest } = await fetchLatestBaileysVersion();
-    addLog(deviceId, `Using Baileys version: ${version.join('.')} (Latest: ${isLatest})`);
+    initializingSessions.add(deviceId);
 
-    const sock = makeWASocket({
-        auth: state,
-        version: version,
-        printQRInTerminal: false,
-        logger: pino({ level: 'info' }), // Increased log level for debugging
-        browser: Browsers.ubuntu('Chrome'),
-        syncFullHistory: false,
-        connectTimeoutMs: 60000,
-        defaultQueryTimeoutMs: 0,
-        keepAliveIntervalMs: 10000
-    });
+    try {
+        const sessionDir = path.join(SESSIONS_DIR, `device_${deviceId}`);
+        const { state, saveCreds } = await useMultiFileAuthState(sessionDir);
 
-    sessions.set(deviceId, sock);
-
-    sock.ev.on('creds.update', saveCreds);
-
-    sock.ev.on('connection.update', async (update) => {
-        const { connection, lastDisconnect, qr } = update;
-
-        addLog(deviceId, `Connection state: ${connection || 'updating...'}, QR available: ${!!qr}`);
-
-        if (qr) {
-            addLog(deviceId, `QR Generated`);
-            try {
-                const qrDataUrl = await qrcode.toDataURL(qr);
-                qrCodes.set(deviceId, qrDataUrl);
-                io.to(`device_${deviceId}`).emit('qr', qrDataUrl);
-            } catch (err) {
-                addLog(deviceId, `QR conversion error: ${err.message}`);
-            }
+        // Fetch version with timeout fallback
+        let version = [2, 3000, 1015901307]; // Fallback safe version
+        try {
+            const { version: latestVersion } = await Promise.race([
+                fetchLatestBaileysVersion(),
+                new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 5000))
+            ]);
+            version = latestVersion;
+            addLog(deviceId, `Using fetched Baileys version: ${version.join('.')}`);
+        } catch (e) {
+            addLog(deviceId, `Using fallback Baileys version due to fetch timeout/error.`);
         }
 
-        if (connection === 'open') {
-            addLog(deviceId, `Connected successfully!`);
-            qrCodes.delete(deviceId);
-            io.to(`device_${deviceId}`).emit('status', { status: 'connected', phone_number: sock.user.id.split(':')[0] });
-        }
+        const sock = makeWASocket({
+            auth: state,
+            version: version,
+            printQRInTerminal: false,
+            logger: pino({ level: 'info' }),
+            browser: Browsers.ubuntu('Chrome'),
+            syncFullHistory: false,
+            connectTimeoutMs: 30000,
+            defaultQueryTimeoutMs: 15000,
+            keepAliveIntervalMs: 10000
+        });
 
-        if (connection === 'close') {
-            const statusCode = (lastDisconnect?.error)?.output?.statusCode;
-            const errorMsg = (lastDisconnect?.error)?.message || 'No error message';
-            const shouldReconnect = statusCode !== DisconnectReason.loggedOut && statusCode !== 405;
+        sessions.set(deviceId, sock);
 
-            addLog(deviceId, `Connection closed. Status: ${statusCode}, Reconnecting: ${shouldReconnect}`);
+        sock.ev.on('creds.update', saveCreds);
 
-            if (statusCode === 405) {
-                addLog(deviceId, "Status 405 (Method Not Allowed) usually means the server IP is flagged/blocked or metadata is rejected.");
-            }
+        sock.ev.on('connection.update', async (update) => {
+            const { connection, lastDisconnect, qr } = update;
 
-            if (sessions.get(deviceId) === sock) {
-                sessions.delete(deviceId);
-                qrCodes.delete(deviceId);
-                io.to(`device_${deviceId}`).emit('status', { status: 'disconnected', code: statusCode });
-            }
+            addLog(deviceId, `Connection state: ${connection || 'updating...'}, QR available: ${!!qr}`);
 
-            if (statusCode === 405 || statusCode === DisconnectReason.loggedOut) {
-                addLog(deviceId, `Clearing session directory due to status ${statusCode}...`);
+            if (qr) {
+                addLog(deviceId, `QR Generated successfully.`);
                 try {
-                    if (fs.existsSync(sessionDir)) {
-                        fs.rmSync(sessionDir, { recursive: true, force: true });
+                    const qrDataUrl = await qrcode.toDataURL(qr);
+                    qrCodes.set(deviceId, qrDataUrl);
+                    io.to(`device_${deviceId}`).emit('qr', qrDataUrl);
+                } catch (err) {
+                    addLog(deviceId, `QR conversion error: ${err.message}`);
+                }
+            }
+
+            if (connection === 'open') {
+                addLog(deviceId, `Connected successfully!`);
+                qrCodes.delete(deviceId);
+                initializingSessions.delete(deviceId);
+                io.to(`device_${deviceId}`).emit('status', { status: 'connected', phone_number: sock.user.id.split(':')[0] });
+            }
+
+            if (connection === 'close') {
+                const statusCode = (lastDisconnect?.error)?.output?.statusCode;
+                const shouldReconnect = statusCode !== DisconnectReason.loggedOut && statusCode !== 405;
+
+                addLog(deviceId, `Connection closed. Status: ${statusCode}, Reconnecting: ${shouldReconnect}`);
+
+                if (sessions.get(deviceId) === sock) {
+                    sessions.delete(deviceId);
+                    qrCodes.delete(deviceId);
+                }
+
+                io.to(`device_${deviceId}`).emit('status', { status: 'disconnected', code: statusCode });
+
+                if (statusCode === 405 || statusCode === DisconnectReason.loggedOut) {
+                    initializingSessions.delete(deviceId); // Allow re-init after hard failure
+                    addLog(deviceId, `Clearing session directory due to status ${statusCode}...`);
+                    try {
+                        if (fs.existsSync(sessionDir)) {
+                            fs.rmSync(sessionDir, { recursive: true, force: true });
+                        }
+                    } catch (e) {
+                        addLog(deviceId, `Failed to delete session directory: ${e.message}`);
                     }
-                } catch (e) {
-                    addLog(deviceId, `Failed to delete session directory: ${e.message}`);
+                }
+
+                if (shouldReconnect) {
+                    setTimeout(() => {
+                        initializingSessions.delete(deviceId);
+                        getOrCreateSession(deviceId);
+                    }, 5000);
                 }
             }
+        });
 
-            if (shouldReconnect) {
-                setTimeout(() => getOrCreateSession(deviceId), 5000); // Wait 5s before retry
-            } else {
-                if (fs.existsSync(sessionDir)) {
-                    fs.rmSync(sessionDir, { recursive: true, force: true });
-                }
+        // Timeout if stuck in connecting for too long
+        setTimeout(() => {
+            const currentSock = sessions.get(deviceId);
+            if (currentSock === sock && !sock.user && !qrCodes.has(deviceId)) {
+                addLog(deviceId, 'Connection timeout: Stuck in connecting for >30s. Restarting...');
+                sock.end(new Error('Connection timeout'));
+                sessions.delete(deviceId);
+                initializingSessions.delete(deviceId);
+                getOrCreateSession(deviceId);
             }
-        }
-    });
+        }, 30000);
 
-    // Timeout if stuck in connecting for too long
-    setTimeout(() => {
-        const currentSock = sessions.get(deviceId);
-        if (currentSock === sock && !sock.user && !qrCodes.has(deviceId)) {
-            addLog(deviceId, 'Connection timeout: Stuck in connecting for >30s. Restarting...');
-            sock.end(new Error('Connection timeout'));
-            sessions.delete(deviceId);
-            getOrCreateSession(deviceId);
-        }
-    }, 30000);
+        return sock;
 
-    return sock;
+    } catch (e) {
+        addLog(deviceId, `Init Error: ${e.message}`);
+        initializingSessions.delete(deviceId);
+        return null;
+    }
 }
 
 /**
@@ -237,10 +260,12 @@ app.get('/qr/:deviceId', async (req, res) => {
             return res.json({ status: 'pending', qr: qrCodes.get(deviceId) });
         }
 
-        // Initialize if not exists
-        if (!sock) {
-            addLog(deviceId, `Starting new session for QR request`);
-            await getOrCreateSession(deviceId);
+        // Initialize in background if not exists
+        if (!sock && !initializingSessions.has(deviceId)) {
+            addLog(deviceId, `Starting new session initialization...`);
+            getOrCreateSession(deviceId).catch(e => addLog(deviceId, `Background init error: ${e.message}`));
+        } else if (initializingSessions.has(deviceId)) {
+            addLog(deviceId, `QR request: Session is already in the process of initializing.`);
         } else {
             addLog(deviceId, `QR request for existing session (Status: ${sock.user ? 'Connected' : 'Connecting'})`);
         }
