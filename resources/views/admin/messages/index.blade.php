@@ -20,14 +20,28 @@
                 <label for="device_id" class="block text-sm font-medium text-slate-300 mb-2">Pilih Perangkat</label>
                 <select id="device_id" name="device_id" required
                     class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors">
-                    <option value="">Pilih perangkat yang terhubung...</option>
-                    @foreach($clients as $client)
-                        @foreach($client->devices as $device)
-                            <option value="{{ $device->id }}">
-                                {{ $client->name }} - {{ $device->name }} ({{ $device->phone_number ?? 'Belum ada nomor' }})
-                            </option>
-                        @endforeach
-                    @endforeach
+                    <option value="">Pilih perangkat...</option>
+                    @if($adminDevices->count() > 0)
+                        <optgroup label="Perangkat Saya (Admin)">
+                            @foreach($adminDevices as $device)
+                                <option value="{{ $device->id }}">
+                                    {{ $device->name }} ({{ $device->phone_number ?? 'Belum ada nomor' }})
+                                </option>
+                            @endforeach
+                        </optgroup>
+                    @endif
+                    
+                    @if($clients->count() > 0)
+                        <optgroup label="Perangkat Client">
+                            @foreach($clients as $client)
+                                @foreach($client->devices as $device)
+                                    <option value="{{ $device->id }}">
+                                        {{ $client->name }} - {{ $device->name }} ({{ $device->phone_number ?? 'Belum ada nomor' }})
+                                    </option>
+                                @endforeach
+                            @endforeach
+                        </optgroup>
+                    @endif
                 </select>
                 @error('device_id')
                     <p class="mt-1 text-sm text-red-400">{{ $message }}</p>

@@ -17,6 +17,10 @@ class AdminMessageController extends Controller
      */
     public function index()
     {
+        $adminDevices = Device::where('user_id', auth()->id())
+            ->where('status', 'connected')
+            ->get();
+
         $clients = User::where('role', 'client')
             ->where('is_active', true)
             ->with([
@@ -31,7 +35,7 @@ class AdminMessageController extends Controller
             ->limit(20)
             ->get();
 
-        return view('admin.messages.index', compact('clients', 'recentMessages'));
+        return view('admin.messages.index', compact('adminDevices', 'clients', 'recentMessages'));
     }
 
     /**
