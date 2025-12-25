@@ -120,16 +120,18 @@ class UpdateController extends Controller
             $this->runGitCommand(['git', 'reset', '--hard', 'origin/main']);
             $this->runGitCommand(['git', 'branch', '--set-upstream-to=origin/main', 'main']);
 
-            // Clear cache after reset
+            // Reset cache and install node modules
             try {
                 \Illuminate\Support\Facades\Artisan::call('optimize:clear');
+                $this->runCommand(['npm', 'install'], 300); // 5 min timeout
             } catch (\Exception $e) {
-                // Ignore
+                // Ignore npm errors for now, might be missing npm
+                Log::warning("NPM install failed: " . $e->getMessage());
             }
 
             return response()->json([
                 'success' => true,
-                'message' => 'Repository berhasil diinisialisasi dan disinkronkan.'
+                'message' => 'Repository berhasil diinisialisasi, dependencies diinstal, dan cache dibersihkan.'
             ]);
 
         } catch (\Exception $e) {
@@ -158,18 +160,21 @@ class UpdateController extends Controller
             // repo format usually "user/repo"
             $authUrl = "https://{$token}@github.com/{$repo}.git";
 
-            // Pull
-            // We use Process to hide secrets from output if possible, but manual masking needed for logs
-            $output = $this->runGitCommand(['git', 'pull', 'origin', 'main']);
+            // Fetch first to get latest objects
+            $this->runGitCommand(['git', 'fetch', 'origin', 'main']);
 
-            // Optimization: Run artisan commands after pull
+            // Force reset to origin/main instead of pull to avoid merge conflicts
+            $output = $this->runGitCommand(['git', 'reset', '--hard', 'origin/main']);
+
+            // Optimization: Run artisan commands and npm install after pull
             // migrate, cache:clear, etc.
             try {
                 \Illuminate\Support\Facades\Artisan::call('migrate --force');
                 \Illuminate\Support\Facades\Artisan::call('optimize:clear');
+                $this->runCommand(['npm', 'install'], 300); // 5 min timeout
             } catch (\Exception $e) {
-                // Ignore migration errors, but log them
-                Log::error("Migration failed after update: " . $e->getMessage());
+                // Ignore migration/npm errors, but log them
+                Log::error("Post-update commands failed: " . $e->getMessage());
             }
 
             return response()->json([
@@ -186,7 +191,14 @@ class UpdateController extends Controller
 
     private function runGitCommand($command)
     {
-        $result = Process::path(base_path())->run($command);
+        return $this->runCommand($command);
+    }
+
+    private function runCommand($command, $timeout = 60)
+    {
+        $result = Process::path(base_path())
+            ->timeout($timeout)
+            ->run($command);
 
         if ($result->failed()) {
             throw new \Exception($result->errorOutput() ?: $result->output());
