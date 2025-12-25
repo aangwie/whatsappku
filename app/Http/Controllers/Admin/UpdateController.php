@@ -54,10 +54,10 @@ class UpdateController extends Controller
 
             // Get local and remote hashes
             $localHash = $this->runGitCommand(['git', 'rev-parse', 'HEAD']);
-            $remoteHash = $this->runGitCommand(['git', 'rev-parse', '@{u}']);
+            $remoteHash = $this->runGitCommand(['git', 'rev-parse', 'origin/main']);
 
             // Get update count
-            $count = $this->runGitCommand(['git', 'rev-list', 'HEAD..@{u}', '--count']);
+            $count = $this->runGitCommand(['git', 'rev-list', 'HEAD..origin/main', '--count']);
 
             // Get generic status message
             $status = ((int) $count > 0) ? "Tersedia {$count} update baru." : "Aplikasi sudah versi terbaru.";
@@ -115,9 +115,10 @@ class UpdateController extends Controller
             // Fetch
             $this->runGitCommand(['git', 'fetch', 'origin']);
 
-            // Reset hard to origin/main (Assuming main branch)
-            // Warning: This wipes local changes
+            // Ensure local branch is 'main' and tracking origin/main
+            $this->runGitCommand(['git', 'checkout', '-B', 'main']);
             $this->runGitCommand(['git', 'reset', '--hard', 'origin/main']);
+            $this->runGitCommand(['git', 'branch', '--set-upstream-to=origin/main', 'main']);
 
             // Clear cache after reset
             try {
