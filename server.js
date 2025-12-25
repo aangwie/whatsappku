@@ -53,7 +53,7 @@ async function getOrCreateSession(deviceId) {
         auth: state,
         printQRInTerminal: false,
         logger: pino({ level: 'info' }), // Increased log level for debugging
-        browser: ['WhatsAppKu', 'Chrome', '1.0.0'],
+        browser: ['Ubuntu', 'Chrome', '20.0.04'],
         syncFullHistory: false,
         connectTimeoutMs: 60000,
         defaultQueryTimeoutMs: 0,
