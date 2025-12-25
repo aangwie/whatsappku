@@ -122,6 +122,42 @@
             </a>
         </div>
     </div>
+
+    <!-- API Access Card -->
+    <div class="glass rounded-xl p-6 mt-8">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-xl font-semibold text-white">Akses API (Admin)</h2>
+            <span class="px-2 py-1 rounded text-xs font-mono bg-blue-500/20 text-blue-400">REST API</span>
+        </div>
+        <div class="bg-slate-900/50 rounded-lg p-4 border border-slate-700">
+            <p class="text-slate-400 text-sm mb-2">Gunakan API Key ini untuk integrasi pihak ketiga:</p>
+            <div class="flex items-center gap-3">
+                <input type="password" readonly value="{{ auth()->user()->api_key }}" id="api_key_input"
+                    class="flex-1 bg-transparent border-none text-primary-400 font-mono focus:ring-0 cursor-default" />
+                <button onclick="toggleApiKey()" class="text-slate-400 hover:text-white transition-colors">
+                    <svg id="eye-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                </button>
+                <div class="w-px h-6 bg-slate-700"></div>
+                <button onclick="copyApiKey()"
+                    class="flex items-center gap-2 px-3 py-1 rounded bg-slate-800 hover:bg-slate-700 text-white text-sm transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                    </svg>
+                    Copy
+                </button>
+            </div>
+        </div>
+        <p class="text-slate-500 text-xs mt-3">
+            <span class="text-red-400 font-bold">PENTING:</span> Jangan bagikan API Key ini kepada siapapun. API Key
+            memberikan akses penuh ke perangkat Anda.
+        </p>
+    </div>
     @push('scripts')
         <script>
             $(document).ready(function () {
@@ -151,6 +187,27 @@
                     }
                 });
             });
+
+            function toggleApiKey() {
+                const input = document.getElementById('api_key_input');
+                const icon = document.getElementById('eye-icon');
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7a10.025 10.025 0 014.132-5.411m0 0L21 21m-4.225-4.225a3.5 3.5 0 00-4.775-4.775M15.113 15.113a3.5 3.5 0 01-4.898-4.898" />';
+                } else {
+                    input.type = 'password';
+                    icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />';
+                }
+            }
+
+            function copyApiKey() {
+                const input = document.getElementById('api_key_input');
+                navigator.clipboard.writeText(input.value).then(() => {
+                    alert('API Key berhasil disalin ke clipboard!');
+                }).catch(err => {
+                    console.error('Gagal menyalin:', err);
+                });
+            }
         </script>
     @endpush
 @endsection
