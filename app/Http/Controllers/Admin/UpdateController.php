@@ -43,8 +43,10 @@ class UpdateController extends Controller
             // Check if .git exists
             if (!is_dir(base_path('.git'))) {
                 return response()->json([
-                    'error' => 'Repository git tidak ditemukan di server.'
-                ], 500);
+                    'available' => false,
+                    'git_missing' => true,
+                    'message' => 'Repository git tidak ditemukan via check directory.'
+                ]);
             }
 
             // Fetch remote
@@ -71,6 +73,51 @@ class UpdateController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'error' => 'Gagal mengecek update: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    public function initializeRepo(Request $request)
+    {
+        try {
+            $token = Setting::getValue('github_token');
+            $repo = Setting::getValue('github_repo');
+
+            if (!$token || !$repo) {
+                return response()->json(['error' => 'Token atau Repository belum dikonfigurasi.'], 400);
+            }
+
+            $authUrl = "https://{$token}@github.com/{$repo}.git";
+
+            // Initialize git
+            if (!is_dir(base_path('.git'))) {
+                $this->runGitCommand(['git', 'init']);
+            }
+
+            // Configure remote (remove first if exists to be safe)
+            try {
+                $this->runGitCommand(['git', 'remote', 'remove', 'origin']);
+            } catch (\Exception $e) {
+                // Ignore if origin doesn't exist
+            }
+
+            $this->runGitCommand(['git', 'remote', 'add', 'origin', $authUrl]);
+
+            // Fetch
+            $this->runGitCommand(['git', 'fetch', 'origin']);
+
+            // Reset hard to origin/main (Assuming main branch)
+            // Warning: This wipes local changes
+            $this->runGitCommand(['git', 'reset', '--hard', 'origin/main']);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Repository berhasil diinisialisasi dan disinkronkan.'
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => 'Gagal inisialisasi: ' . $e->getMessage()
             ], 500);
         }
     }

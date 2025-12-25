@@ -38,6 +38,7 @@ class AdminDashboardController extends Controller
 
         try {
             $response = Http::timeout(3)->get($gatewayUrl . '/health');
+
             if ($response->successful()) {
                 return response()->json([
                     'online' => true,
@@ -45,17 +46,25 @@ class AdminDashboardController extends Controller
                     'data' => $response->json()
                 ]);
             }
+
+            // Jika status tidak 200 OK
+            return response()->json([
+                'online' => false,
+                'message' => 'Gateway Error (' . $response->status() . '): ' . $response->body(),
+            ]);
+
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            return response()->json([
+                'online' => false,
+                'message' => 'Tidak dapat menghubungi ' . $gatewayUrl . '. Pastikan port terbuka dan aplikasi berjalan.',
+                'error' => $e->getMessage()
+            ]);
         } catch (\Exception $e) {
             return response()->json([
                 'online' => false,
-                'message' => 'Gagal terhubung ke ' . $gatewayUrl . '. Pastikan Node.js berjalan.',
+                'message' => 'Error: ' . $e->getMessage(),
                 'error' => $e->getMessage()
             ]);
         }
-
-        return response()->json([
-            'online' => false,
-            'message' => 'Gateway merespon dengan error.'
-        ]);
     }
 }

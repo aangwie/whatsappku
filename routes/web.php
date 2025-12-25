@@ -72,6 +72,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/update', [UpdateController::class, 'index'])->name('update.index');
             Route::post('/update/settings', [UpdateController::class, 'updateSettings'])->name('update.settings');
             Route::post('/update/check', [UpdateController::class, 'checkUpdate'])->name('update.check');
+            Route::post('/update/init', [UpdateController::class, 'initializeRepo'])->name('update.init');
             Route::post('/update/do', [UpdateController::class, 'doUpdate'])->name('update.do');
 
             // System Settings (Gateway URL)
