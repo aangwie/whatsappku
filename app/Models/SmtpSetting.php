@@ -48,7 +48,6 @@ class SmtpSetting extends Model
         ]);
 
         // Force Laravel to re-resolve the mailer with new config
-        app()->forgetInstances();
         \Illuminate\Support\Facades\Mail::forgetMailers();
     }
 }
