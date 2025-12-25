@@ -33,6 +33,15 @@ function addLog(deviceId, message) {
     console.log(`[Device ${deviceId}] ${message}`);
 }
 
+import dns from 'dns';
+function checkDNS() {
+    return new Promise((resolve) => {
+        dns.lookup('web.whatsapp.com', (err) => {
+            resolve(!err);
+        });
+    });
+}
+
 // Base session directory
 const SESSIONS_DIR = path.join(__dirname, '.baileys_auth');
 
@@ -101,20 +110,31 @@ async function getOrCreateSession(deviceId) {
             const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
             addLog(deviceId, `Connection closed. Status: ${statusCode}, Reconnecting: ${shouldReconnect}`);
 
-            // Cleanup
-            sessions.delete(deviceId);
-            qrCodes.delete(deviceId);
+            if (sessions.get(deviceId) === sock) {
+                sessions.delete(deviceId);
+                qrCodes.delete(deviceId);
+            }
 
             if (shouldReconnect) {
-                getOrCreateSession(deviceId);
+                setTimeout(() => getOrCreateSession(deviceId), 5000); // Wait 5s before retry
             } else {
-                // If logged out, verify if session folder exists and can be removed
                 if (fs.existsSync(sessionDir)) {
                     fs.rmSync(sessionDir, { recursive: true, force: true });
                 }
             }
         }
     });
+
+    // Timeout if stuck in connecting for too long
+    setTimeout(() => {
+        const currentSock = sessions.get(deviceId);
+        if (currentSock === sock && !sock.user && !qrCodes.has(deviceId)) {
+            addLog(deviceId, 'Connection timeout: Stuck in connecting for >30s. Restarting...');
+            sock.end(new Error('Connection timeout'));
+            sessions.delete(deviceId);
+            getOrCreateSession(deviceId);
+        }
+    }, 30000);
 
     return sock;
 }
@@ -129,11 +149,13 @@ app.get('/', (req, res) => {
 /**
  * Health check
  */
-app.get('/health', (req, res) => {
+app.get('/health', async (req, res) => {
+    const dnsOk = await checkDNS();
     res.json({
         status: 'ok',
         engine: 'Baileys',
-        activeSessions: sessions.size
+        activeSessions: sessions.size,
+        dns: dnsOk ? 'Connected' : 'Failed (Cannot resolve web.whatsapp.com)'
     });
 });
 

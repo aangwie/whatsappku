@@ -40,10 +40,12 @@ class AdminDashboardController extends Controller
             $response = Http::timeout(3)->get($gatewayUrl . '/health');
 
             if ($response->successful()) {
+                $data = $response->json();
+                $dnsStatus = $data['dns'] ?? 'N/A';
                 return response()->json([
                     'online' => true,
-                    'message' => 'Terhubung ke ' . $gatewayUrl,
-                    'data' => $response->json()
+                    'message' => "Terhubung ke {$gatewayUrl} (DNS: {$dnsStatus})",
+                    'data' => $data
                 ]);
             }
 
