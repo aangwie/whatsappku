@@ -68,6 +68,64 @@
                     </button>
                 </div>
             </form>
+
+            <div class="mt-12 pt-8 border-t border-slate-700">
+                <h3 class="text-lg font-medium text-white mb-4">Favicon Aplikasi</h3>
+                <div class="p-4 rounded-xl bg-slate-800/50 border border-slate-700">
+                    <div class="flex flex-col md:flex-row items-center gap-6">
+                        <div class="flex-shrink-0">
+                            <div
+                                class="w-16 h-16 rounded-lg bg-slate-900 flex items-center justify-center border border-slate-700 overflow-hidden p-2">
+                                <img src="{{ asset('storage/logo.ico') }}?v={{ time() }}" alt="Current Favicon"
+                                    class="max-w-full max-h-full">
+                            </div>
+                            <p class="text-xs text-center text-slate-500 mt-2">Preview</p>
+                        </div>
+                        <div class="flex-1">
+                            <form action="{{ route('admin.settings.favicon') }}" method="POST" enctype="multipart/form-data"
+                                class="space-y-4">
+                                @csrf
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-300 mb-2">Pilih File (.ico)</label>
+                                    <input type="file" name="favicon" accept=".ico" required
+                                        class="w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-primary-600 file:text-white hover:file:bg-primary-700 transition-all cursor-pointer">
+                                    <p class="mt-2 text-xs text-slate-500">Hanya file format .ico. Maksimal 1MB.</p>
+                                </div>
+                                <button type="submit"
+                                    class="px-6 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white text-sm font-medium transition-all">
+                                    Perbarui Favicon
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-12 pt-8 border-t border-slate-700">
+                <h3 class="text-lg font-medium text-white mb-4">Pemeliharaan Server</h3>
+                <div class="p-4 rounded-xl bg-slate-800/50 border border-slate-700">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <p class="text-white font-medium">Hubungkan Folder Storage</p>
+                            <p class="text-sm text-slate-400 mt-1">Gunakan ini jika logo atau gambar tidak muncul di hosting
+                                (menjalankan <code>storage:link</code>).</p>
+                        </div>
+                        <form action="{{ route('admin.settings.storage-link') }}" method="POST">
+                            @csrf
+                            <button type="submit"
+                                class="w-full md:w-auto px-6 py-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-medium transition-all flex items-center justify-center gap-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M10.172 13.828a4 4 0 015.656 0l4 4a4 4 0 01-5.656 5.656l-1.102 1.101" />
+                                </svg>
+                                Hubungkan Storage
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 @endsection

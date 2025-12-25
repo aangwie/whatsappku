@@ -83,6 +83,8 @@ Route::middleware('auth')->group(function () {
             // System Settings (Gateway URL)
             Route::get('/settings', [SystemSettingsController::class, 'index'])->name('settings.index');
             Route::put('/settings', [SystemSettingsController::class, 'update'])->name('settings.update');
+            Route::post('/settings/storage-link', [SystemSettingsController::class, 'linkStorage'])->name('settings.storage-link');
+            Route::post('/settings/favicon', [SystemSettingsController::class, 'updateFavicon'])->name('settings.favicon');
 
             // Admin Perangkat Saya (Test Devices)
             Route::get('/devices', [AdminDeviceController::class, 'index'])->name('devices.index');
