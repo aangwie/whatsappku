@@ -21,6 +21,7 @@ class Device extends Model
     protected function casts(): array
     {
         return [
+            'user_id' => 'integer',
             'last_connected_at' => 'datetime',
         ];
     }

@@ -57,7 +57,7 @@ class DeviceController extends Controller
      */
     public function connect(Device $device)
     {
-        if ($device->user_id !== auth()->id()) {
+        if ($device->user_id != auth()->id()) {
             abort(403, 'Keamanan: Perangkat ini bukan milik akun Anda.');
         }
 
@@ -127,7 +127,7 @@ class DeviceController extends Controller
      */
     public function disconnect(Device $device)
     {
-        if ($device->user_id !== auth()->id()) {
+        if ($device->user_id != auth()->id()) {
             abort(403, 'Keamanan: Perangkat ini bukan milik akun Anda.');
         }
 
@@ -151,7 +151,7 @@ class DeviceController extends Controller
      */
     public function destroy(Device $device)
     {
-        if ($device->user_id !== auth()->id()) {
+        if ($device->user_id != auth()->id()) {
             abort(403, 'Keamanan: Perangkat ini bukan milik akun Anda.');
         }
 
