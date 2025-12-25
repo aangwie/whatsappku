@@ -24,9 +24,18 @@ const qrCodes = new Map();
 // Base session directory
 const SESSIONS_DIR = path.join(__dirname, '.baileys_auth');
 
-// Ensure sessions directory exists
-if (!fs.existsSync(SESSIONS_DIR)) {
-    fs.mkdirSync(SESSIONS_DIR, { recursive: true });
+// Ensure sessions directory exists and is writable
+try {
+    if (!fs.existsSync(SESSIONS_DIR)) {
+        fs.mkdirSync(SESSIONS_DIR, { recursive: true });
+        console.log('Created sessions directory:', SESSIONS_DIR);
+    }
+    // Test write
+    const testFile = path.join(SESSIONS_DIR, 'test.txt');
+    fs.writeFileSync(testFile, 'test');
+    fs.unlinkSync(testFile);
+} catch (err) {
+    console.error('CRITICAL: Sessions directory is not writable:', err);
 }
 
 /**
@@ -54,6 +63,8 @@ async function getOrCreateSession(deviceId) {
 
     sock.ev.on('connection.update', async (update) => {
         const { connection, lastDisconnect, qr } = update;
+
+        console.log(`[Device ${deviceId}] Connection state: ${connection || 'updating...'}, QR available: ${!!qr}`);
 
         if (qr) {
             console.log(`[Device ${deviceId}] QR Generated`);
@@ -115,8 +126,24 @@ app.get('/health', (req, res) => {
  */
 app.get('/qr/:deviceId', async (req, res) => {
     const { deviceId } = req.params;
+    const { force } = req.query;
 
     try {
+        if (force === 'true') {
+            console.log(`[Device ${deviceId}] Force reset requested`);
+            const sock = sessions.get(deviceId);
+            if (sock) {
+                sock.end(undefined);
+                sessions.delete(deviceId);
+            }
+            qrCodes.delete(deviceId);
+            // Delete folder
+            const sessionDir = path.join(SESSIONS_DIR, `device_${deviceId}`);
+            if (fs.existsSync(sessionDir)) {
+                fs.rmSync(sessionDir, { recursive: true, force: true });
+            }
+        }
+
         // If already connected?
         const sock = sessions.get(deviceId);
         if (sock && sock?.user) {
@@ -128,14 +155,18 @@ app.get('/qr/:deviceId', async (req, res) => {
         }
 
         // Initialize if not exists
-        await getOrCreateSession(deviceId);
+        if (!sock) {
+            console.log(`[Device ${deviceId}] Starting new session for QR request`);
+            await getOrCreateSession(deviceId);
+        } else {
+            console.log(`[Device ${deviceId}] QR request for existing session (Status: ${sock.user ? 'Connected' : 'Connecting'})`);
+        }
 
         // Wait a brief moment for QR generation
-        // In a real scenario, the frontend polls this endpoint.
-        // We return 'initializing' if QR isn't ready yet.
-        res.json({ status: 'initializing', message: 'Generating QR...' });
+        res.json({ status: 'initializing', message: 'Generating QR code, please wait...' });
 
     } catch (error) {
+        console.error(`[Device ${deviceId}] QR Endpoint error:`, error);
         res.status(500).json({ error: error.message });
     }
 });

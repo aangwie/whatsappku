@@ -67,15 +67,16 @@ class DeviceController extends Controller
     /**
      * Get QR code from gateway
      */
-    public function getQrCode(Device $device)
+    public function getQrCode(Device $device, Request $request)
     {
-        if ($device->user_id !== auth()->id()) {
+        if ($device->user_id != auth()->id()) {
             return response()->json(['error' => 'Unauthorized'], 403);
         }
 
         try {
+            $force = $request->query('force') === 'true' ? '?force=true' : '';
             $gatewayUrl = Setting::getValue('gateway_url', env('WHATSAPP_GATEWAY_URL', 'http://localhost:3123'));
-            $response = Http::timeout(30)->get("{$gatewayUrl}/qr/{$device->id}");
+            $response = Http::timeout(30)->get("{$gatewayUrl}/qr/{$device->id}{$force}");
 
             if ($response->successful()) {
                 return response()->json($response->json());

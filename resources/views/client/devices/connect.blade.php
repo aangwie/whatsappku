@@ -103,9 +103,13 @@
             let checkInterval;
             let qrInterval;
 
-            async function fetchQR() {
+            let retryCount = 0;
+            const maxRetries = 15; // 30 seconds (2s per retry)
+
+            async function fetchQR(force = false) {
                 try {
-                    const response = await fetch(`/client/devices/${deviceId}/qr`);
+                    const url = `/client/devices/${deviceId}/qr${force ? '?force=true' : ''}`;
+                    const response = await fetch(url);
                     const data = await response.json();
 
                     if (data.error) {
@@ -115,20 +119,26 @@
 
                     if (data.qr) {
                         showQR(data.qr);
+                        retryCount = 0;
                         // Keep polling for new QR codes (they expire)
                         if (!qrInterval) {
-                            qrInterval = setInterval(fetchQR, 20000); // Refresh QR every 20 seconds
+                            qrInterval = setInterval(() => fetchQR(false), 20000); // Refresh QR every 20 seconds
                         }
                     } else if (data.status === 'connected') {
                         showConnected(data.phone_number);
                         clearInterval(qrInterval);
                     } else if (data.status === 'initializing') {
-                        // Still loading, retry in 2 seconds
-                        console.log('Masih memuat, mencoba lagi...');
-                        setTimeout(fetchQR, 2000);
+                        retryCount++;
+                        if (retryCount >= maxRetries) {
+                            showError('Pembuatan QR code memakan waktu terlalu lama. Silakan klik tombol di bawah untuk mencoba inisialisasi ulang.');
+                            document.getElementById('qr-error').classList.remove('hidden');
+                        } else {
+                            console.log('Masih memuat, mencoba lagi...');
+                            setTimeout(() => fetchQR(false), 2000);
+                        }
                     }
                 } catch (error) {
-                    showError('Gagal terhubung ke gateway. Pastikan gateway berjalan di port 3123.');
+                    showError('Gagal terhubung ke gateway. Pastikan gateway berjalan.');
                 }
             }
 
@@ -181,9 +191,10 @@
             }
 
             function refreshQR() {
+                retryCount = 0;
                 document.getElementById('qr-error').classList.add('hidden');
                 document.getElementById('qr-loading').classList.remove('hidden');
-                fetchQR();
+                fetchQR(true); // Force reset session
             }
 
             // Initial fetch and periodic status check
