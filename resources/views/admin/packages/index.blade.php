@@ -397,7 +397,11 @@
                                 <div x-show="methods.includes('qris')" x-cloak x-transition>
                                     <label class="block text-sm font-medium text-slate-300 mb-1">Upload QRIS Baru (Max 1Mb)</label>
                                     <input type="file" name="qris_image" accept="image/png,image/jpeg,image/jpg" class="w-full text-sm text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-slate-700 file:text-slate-300 hover:file:bg-slate-600">
-                                    ${package.qris_image ? `<p class="mt-2 text-xs text-slate-500">QRIS saat ini tersedia</p>` : ''}
+                                    ${package.qris_image ? `
+                                        <div class="mt-2">
+                                            <p class="text-xs text-slate-500 mb-2">QRIS Edit saat ini:</p>
+                                            <img src="${package.qris_image.startsWith('data:image') ? package.qris_image : '/storage/' + package.qris_image}" class="h-20 w-auto rounded border border-slate-700">
+                                        </div>` : ''}
                                 </div>
         </div>
                                     </div>

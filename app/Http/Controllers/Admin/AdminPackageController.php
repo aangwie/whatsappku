@@ -37,7 +37,11 @@ class AdminPackageController extends Controller
         ]);
 
         if ($request->hasFile('qris_image')) {
-            $validated['qris_image'] = $request->file('qris_image')->store('qris', 'public');
+            $file = $request->file('qris_image');
+            $type = $file->getClientOriginalExtension();
+            $data = file_get_contents($file->getRealPath());
+            $base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
+            $validated['qris_image'] = $base64;
         }
 
         Package::create($validated);
@@ -65,11 +69,11 @@ class AdminPackageController extends Controller
         ]);
 
         if ($request->hasFile('qris_image')) {
-            // Delete old image if exists
-            if ($package->qris_image && \Storage::disk('public')->exists($package->qris_image)) {
-                \Storage::disk('public')->delete($package->qris_image);
-            }
-            $validated['qris_image'] = $request->file('qris_image')->store('qris', 'public');
+            $file = $request->file('qris_image');
+            $type = $file->getClientOriginalExtension();
+            $data = file_get_contents($file->getRealPath());
+            $base64 = 'data:image/' . $type . ';base64,' . base64_encode($data);
+            $validated['qris_image'] = $base64;
         }
 
         $package->update($validated);
