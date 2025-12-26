@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\SmtpSetting;
 use App\Mail\ActivationMail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -45,10 +46,19 @@ class RegisterController extends Controller
         ]);
 
         try {
+            // Check if SMTP is configured
+            $smtp = SmtpSetting::getActive();
+            if (!$smtp) {
+                return back()->with('error', 'Gagal mengirim email aktivasi. Sistem email belum dikonfigurasi. Hubungi administrator.');
+            }
+
+            // Apply SMTP settings
+            $smtp->applyToConfig();
+
             Mail::to($user->email)->send(new ActivationMail($user));
         } catch (\Exception $e) {
             // Optional: log error
-            return back()->with('error', 'Gagal mengirim email aktivasi. Silakan periksa pengaturan SMTP atau hubungi admin.');
+            return back()->with('error', 'Gagal mengirim email aktivasi: ' . $e->getMessage());
         }
 
         return redirect()->route('login')->with('success', 'Registrasi berhasil! Silakan periksa email Anda untuk pesan aktivasi akun.');
