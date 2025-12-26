@@ -112,4 +112,20 @@ class User extends Authenticatable
     {
         return $this->devices()->where('status', 'connected')->count();
     }
+
+    /**
+     * Get contact groups for this user
+     */
+    public function contactGroups()
+    {
+        return $this->hasMany(ContactGroup::class);
+    }
+
+    /**
+     * Get contacts for this user
+     */
+    public function contacts()
+    {
+        return $this->hasMany(Contact::class);
+    }
 }

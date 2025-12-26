@@ -32,15 +32,42 @@
                     @enderror
                 </div>
 
-                <div>
-                    <label for="recipient" class="block text-sm font-medium text-slate-300 mb-2">Nomor Tujuan</label>
-                    <input type="text" id="recipient" name="recipient" value="{{ old('recipient') }}" required
-                        class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
-                        placeholder="628123456789">
-                    <p class="mt-1 text-sm text-slate-500">Kode negara + nomor, tanpa + atau spasi</p>
-                    @error('recipient')
-                        <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
-                    @enderror
+                <div x-data="{ type: 'individual' }">
+                    <div class="mb-4 flex items-center gap-4">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="radio" name="type" value="individual" x-model="type" class="w-4 h-4 text-primary-600 bg-slate-800 border-slate-600 focus:ring-primary-500">
+                            <span class="text-sm text-slate-300">Individu</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="radio" name="type" value="group" x-model="type" class="w-4 h-4 text-primary-600 bg-slate-800 border-slate-600 focus:ring-primary-500">
+                            <span class="text-sm text-slate-300">Grup Kontak</span>
+                        </label>
+                    </div>
+
+                    <div x-show="type === 'individual'">
+                        <label for="recipient" class="block text-sm font-medium text-slate-300 mb-2">Nomor Tujuan</label>
+                        <input type="text" id="recipient" name="recipient" value="{{ old('recipient') }}"
+                            class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                            placeholder="628123456789">
+                        <p class="mt-1 text-sm text-slate-500">Kode negara + nomor, tanpa + atau spasi</p>
+                        @error('recipient')
+                            <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div x-show="type === 'group'" x-cloak>
+                        <label for="group_id" class="block text-sm font-medium text-slate-300 mb-2">Pilih Grup</label>
+                        <select id="group_id" name="group_id"
+                            class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors">
+                            <option value="">Pilih Grup Kontak</option>
+                            @foreach($groups as $group)
+                                <option value="{{ $group->id }}">{{ $group->name }} ({{ $group->contacts_count }} kontak)</option>
+                            @endforeach
+                        </select>
+                        @error('group_id')
+                            <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
+                        @enderror
+                    </div>
                 </div>
 
                 <div>

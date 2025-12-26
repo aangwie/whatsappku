@@ -7,6 +7,7 @@ use App\Models\Device;
 use App\Models\Message;
 use App\Models\Setting;
 use App\Models\User;
+use App\Models\ContactGroup;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -17,7 +18,8 @@ class AdminMessageController extends Controller
      */
     public function index()
     {
-        $adminDevices = Device::where('user_id', auth()->id())
+        $user = auth()->user();
+        $adminDevices = Device::where('user_id', $user->id)
             ->where('status', 'connected')
             ->get();
 
@@ -35,7 +37,9 @@ class AdminMessageController extends Controller
             ->limit(20)
             ->get();
 
-        return view('admin.messages.index', compact('adminDevices', 'clients', 'recentMessages'));
+        $groups = $user->contactGroups()->with('contacts')->get();
+
+        return view('admin.messages.index', compact('adminDevices', 'clients', 'recentMessages', 'groups'));
     }
 
     /**
@@ -45,14 +49,11 @@ class AdminMessageController extends Controller
     {
         $validated = $request->validate([
             'device_id' => 'required|exists:devices,id',
-            'recipient' => 'required|string|max:20',
+            'type' => 'required|in:individual,group',
+            'recipient' => 'required_if:type,individual|nullable|string|max:20',
+            'group_id' => 'required_if:type,group|nullable|exists:contact_groups,id',
             'message' => 'required|string|max:4096',
         ]);
-
-        // Format phone number: change 08xxx to 628xxx
-        if (substr($validated['recipient'], 0, 1) === '0') {
-            $validated['recipient'] = '62' . substr($validated['recipient'], 1);
-        }
 
         $device = Device::with('user')->find($validated['device_id']);
 
@@ -60,34 +61,82 @@ class AdminMessageController extends Controller
             return back()->withErrors(['device_id' => 'Selected device is not connected.']);
         }
 
-        try {
-            $gatewayUrl = Setting::getValue('gateway_url', env('WHATSAPP_GATEWAY_URL', 'http://localhost:3123'));
-            $response = Http::timeout(30)->post("{$gatewayUrl}/send", [
-                'device_id' => $device->id,
-                'sender' => $device->phone_number,
-                'recipient' => $validated['recipient'],
-                'message' => $validated['message'],
-            ]);
+        $user = auth()->user();
+        $recipients = [];
 
-            if ($response->successful()) {
-                // Log message
+        if ($validated['type'] === 'individual') {
+            $recipient = $validated['recipient'];
+            if (substr($recipient, 0, 1) === '0') {
+                $recipient = '62' . substr($recipient, 1);
+            }
+            $recipients[] = $recipient;
+        } else {
+            $group = $user->contactGroups()->find($validated['group_id']);
+            if (!$group) {
+                return back()->withErrors(['group_id' => 'Group not found.']);
+            }
+            $recipients = $group->contacts()->pluck('phone_number')->toArray();
+
+            if (empty($recipients)) {
+                return back()->withErrors(['group_id' => 'This group has no contacts.']);
+            }
+        }
+
+        $gatewayUrl = Setting::getValue('gateway_url', env('WHATSAPP_GATEWAY_URL', 'http://localhost:3123'));
+        $successCount = 0;
+        $failCount = 0;
+
+        foreach ($recipients as $recipient) {
+            try {
+                $response = Http::timeout(30)->post("{$gatewayUrl}/send", [
+                    'device_id' => $device->id,
+                    'sender' => $device->phone_number,
+                    'recipient' => $recipient,
+                    'message' => $validated['message'],
+                ]);
+
+                if ($response->successful()) {
+                    Message::create([
+                        'user_id' => $device->user_id,
+                        'device_id' => $device->id,
+                        'sender' => $device->phone_number ?? 'unknown',
+                        'recipient' => $recipient,
+                        'content' => $validated['message'],
+                        'status' => 'sent',
+                    ]);
+                    $successCount++;
+                } else {
+                    $error = $response->json('error') ?? 'Failed to send message';
+                    Message::create([
+                        'user_id' => $device->user_id,
+                        'device_id' => $device->id,
+                        'sender' => $device->phone_number ?? 'unknown',
+                        'recipient' => $recipient,
+                        'content' => $validated['message'],
+                        'status' => 'failed',
+                        'error_message' => $error,
+                    ]);
+                    $failCount++;
+                }
+            } catch (\Exception $e) {
                 Message::create([
                     'user_id' => $device->user_id,
                     'device_id' => $device->id,
                     'sender' => $device->phone_number ?? 'unknown',
-                    'recipient' => $validated['recipient'],
+                    'recipient' => $recipient,
                     'content' => $validated['message'],
-                    'status' => 'sent',
+                    'status' => 'failed',
+                    'error_message' => $e->getMessage(),
                 ]);
-
-                return back()->with('success', 'Message sent successfully!');
+                $failCount++;
             }
+        }
 
-            $error = $response->json('error') ?? 'Failed to send message';
-            return back()->withErrors(['message' => $error]);
-
-        } catch (\Exception $e) {
-            return back()->withErrors(['message' => 'Gateway error: ' . $e->getMessage()]);
+        if ($failCount === 0) {
+            return back()->with('success', "Message sent to {$successCount} recipients!");
+        } else {
+            return back()->with('success', "Sent to {$successCount} recipients, failed for {$failCount}.")
+                ->withErrors(['message' => "Some messages failed."]);
         }
     }
 

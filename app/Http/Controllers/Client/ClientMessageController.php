@@ -18,8 +18,9 @@ class ClientMessageController extends Controller
         $user = auth()->user();
         $devices = $user->devices()->where('status', 'connected')->get();
         $allMessages = $user->messages()->orderBy('created_at', 'desc')->get();
+        $groups = $user->contactGroups()->with('contacts')->get();
 
-        return view('client.messages.index', compact('devices', 'allMessages'));
+        return view('client.messages.index', compact('devices', 'allMessages', 'groups'));
     }
 
     /**
@@ -29,74 +30,93 @@ class ClientMessageController extends Controller
     {
         $validated = $request->validate([
             'device_id' => 'required|exists:devices,id',
-            'recipient' => 'required|string|max:20',
+            'type' => 'required|in:individual,group',
+            'recipient' => 'required_if:type,individual|nullable|string|max:20',
+            'group_id' => 'required_if:type,group|nullable|exists:contact_groups,id',
             'message' => 'required|string|max:4096',
         ]);
-
-        // Format phone number: change 08xxx to 628xxx
-        if (substr($validated['recipient'], 0, 1) === '0') {
-            $validated['recipient'] = '62' . substr($validated['recipient'], 1);
-        }
 
         $user = auth()->user();
         $device = $user->devices()->where('id', $validated['device_id'])->first();
 
-        if (!$device) {
-            return back()->withErrors(['device_id' => 'Perangkat tidak valid.']);
+        if (!$device || !$device->isConnected()) {
+            return back()->withErrors(['device_id' => 'Perangkat tidak valid atau tidak terhubung.']);
         }
 
-        if (!$device->isConnected()) {
-            return back()->withErrors(['device_id' => 'Perangkat tidak terhubung.']);
+        $recipients = [];
+        if ($validated['type'] === 'individual') {
+            $recipient = $validated['recipient'];
+            if (substr($recipient, 0, 1) === '0') {
+                $recipient = '62' . substr($recipient, 1);
+            }
+            $recipients[] = $recipient;
+        } else {
+            $group = $user->contactGroups()->find($validated['group_id']);
+            if (!$group) {
+                return back()->withErrors(['group_id' => 'Grup tidak ditemukan.']);
+            }
+            $recipients = $group->contacts()->pluck('phone_number')->toArray();
+
+            if (empty($recipients)) {
+                return back()->withErrors(['group_id' => 'Grup ini tidak memiliki kontak.']);
+            }
         }
 
-        try {
-            $gatewayUrl = Setting::getValue('gateway_url', env('WHATSAPP_GATEWAY_URL', 'http://localhost:3123'));
-            $response = Http::timeout(30)->post("{$gatewayUrl}/send", [
-                'device_id' => $device->id,
-                'sender' => $device->phone_number,
-                'recipient' => $validated['recipient'],
-                'message' => $validated['message'],
-            ]);
+        $gatewayUrl = Setting::getValue('gateway_url', env('WHATSAPP_GATEWAY_URL', 'http://localhost:3123'));
+        $successCount = 0;
+        $failCount = 0;
 
-            if ($response->successful()) {
+        foreach ($recipients as $recipient) {
+            try {
+                $response = Http::timeout(30)->post("{$gatewayUrl}/send", [
+                    'device_id' => $device->id,
+                    'sender' => $device->phone_number,
+                    'recipient' => $recipient,
+                    'message' => $validated['message'],
+                ]);
+
+                if ($response->successful()) {
+                    Message::create([
+                        'user_id' => $user->id,
+                        'device_id' => $device->id,
+                        'sender' => $device->phone_number ?? 'unknown',
+                        'recipient' => $recipient,
+                        'content' => $validated['message'],
+                        'status' => 'sent',
+                    ]);
+                    $successCount++;
+                } else {
+                    $error = $response->json('error') ?? 'Gagal mengirim pesan';
+                    Message::create([
+                        'user_id' => $user->id,
+                        'device_id' => $device->id,
+                        'sender' => $device->phone_number ?? 'unknown',
+                        'recipient' => $recipient,
+                        'content' => $validated['message'],
+                        'status' => 'failed',
+                        'error_message' => $error,
+                    ]);
+                    $failCount++;
+                }
+            } catch (\Exception $e) {
                 Message::create([
                     'user_id' => $user->id,
                     'device_id' => $device->id,
                     'sender' => $device->phone_number ?? 'unknown',
-                    'recipient' => $validated['recipient'],
+                    'recipient' => $recipient,
                     'content' => $validated['message'],
-                    'status' => 'sent',
+                    'status' => 'failed',
+                    'error_message' => $e->getMessage(),
                 ]);
-
-                return back()->with('success', 'Pesan berhasil dikirim!');
+                $failCount++;
             }
+        }
 
-            $error = $response->json('error') ?? 'Gagal mengirim pesan';
-
-            Message::create([
-                'user_id' => $user->id,
-                'device_id' => $device->id,
-                'sender' => $device->phone_number ?? 'unknown',
-                'recipient' => $validated['recipient'],
-                'content' => $validated['message'],
-                'status' => 'failed',
-                'error_message' => $error,
-            ]);
-
-            return back()->withErrors(['message' => $error]);
-
-        } catch (\Exception $e) {
-            Message::create([
-                'user_id' => $user->id,
-                'device_id' => $device->id,
-                'sender' => $device->phone_number ?? 'unknown',
-                'recipient' => $validated['recipient'],
-                'content' => $validated['message'],
-                'status' => 'failed',
-                'error_message' => $e->getMessage(),
-            ]);
-
-            return back()->withErrors(['message' => 'Error gateway: ' . $e->getMessage()]);
+        if ($failCount === 0) {
+            return back()->with('success', "Pesan berhasil dikirim ke {$successCount} penerima!");
+        } else {
+            return back()->with('success', "Pesan terkirim ke {$successCount} penerima, namun gagal ke {$failCount} penerima.")
+                ->withErrors(['message' => "Beberapa pesan gagal dikirim."]);
         }
     }
 

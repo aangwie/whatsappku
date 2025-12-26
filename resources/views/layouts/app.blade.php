@@ -44,7 +44,7 @@
                     }
                 }
             }
-}
+        }
     </script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
@@ -159,6 +159,39 @@
                             </svg>
                             Pesan
                         </a>
+
+                        <!-- Contact Management -->
+                        <div
+                            x-data="{ open: {{ (request()->routeIs('contacts.*') || request()->routeIs('contact-groups.*')) ? 'true' : 'false' }} }">
+                            <button @click="open = !open"
+                                class="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-lg transition-all hover:bg-slate-700/50 text-slate-300 group">
+                                <div class="flex items-center gap-3">
+                                    <svg class="w-5 h-5 text-slate-400 group-hover:text-white transition-colors" fill="none"
+                                        stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                    </svg>
+                                    <span class="group-hover:text-white transition-colors">Kontak</span>
+                                </div>
+                                <svg class="w-4 h-4 transition-transform duration-200" :class="open ? 'rotate-180' : ''"
+                                    fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div x-show="open" x-transition:enter="transition ease-out duration-100"
+                                x-transition:enter-start="opacity-0 -translate-y-2"
+                                x-transition:enter-end="opacity-100 translate-y-0" class="pl-12 space-y-1 mt-1">
+                                <a href="{{ route('contacts.index') }}"
+                                    class="block py-2 text-sm transition-all {{ request()->routeIs('contacts.*') ? 'text-primary-400 font-medium' : 'text-slate-400 hover:text-white' }}">
+                                    Daftar Kontak
+                                </a>
+                                <a href="{{ route('contact-groups.index') }}"
+                                    class="block py-2 text-sm transition-all {{ request()->routeIs('contact-groups.*') ? 'text-primary-400 font-medium' : 'text-slate-400 hover:text-white' }}">
+                                    Grup Kontak
+                                </a>
+                            </div>
+                        </div>
                         <a href="{{ route('admin.devices.index') }}"
                             class="flex items-center gap-3 px-4 py-3 rounded-lg transition-all {{ request()->routeIs('admin.devices.*') ? 'bg-primary-600 text-white glow-green' : 'hover:bg-slate-700/50 text-slate-300' }}">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -267,6 +300,39 @@
                             </svg>
                             Pesan
                         </a>
+
+                        <!-- Contact Management -->
+                        <div
+                            x-data="{ open: {{ (request()->routeIs('contacts.*') || request()->routeIs('contact-groups.*')) ? 'true' : 'false' }} }">
+                            <button @click="open = !open"
+                                class="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-lg transition-all hover:bg-slate-700/50 text-slate-300 group">
+                                <div class="flex items-center gap-3">
+                                    <svg class="w-5 h-5 text-slate-400 group-hover:text-white transition-colors" fill="none"
+                                        stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                    </svg>
+                                    <span class="group-hover:text-white transition-colors">Kontak</span>
+                                </div>
+                                <svg class="w-4 h-4 transition-transform duration-200" :class="open ? 'rotate-180' : ''"
+                                    fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div x-show="open" x-transition:enter="transition ease-out duration-100"
+                                x-transition:enter-start="opacity-0 -translate-y-2"
+                                x-transition:enter-end="opacity-100 translate-y-0" class="pl-12 space-y-1 mt-1">
+                                <a href="{{ route('contacts.index') }}"
+                                    class="block py-2 text-sm transition-all {{ request()->routeIs('contacts.*') ? 'text-primary-400 font-medium' : 'text-slate-400 hover:text-white' }}">
+                                    Daftar Kontak
+                                </a>
+                                <a href="{{ route('contact-groups.index') }}"
+                                    class="block py-2 text-sm transition-all {{ request()->routeIs('contact-groups.*') ? 'text-primary-400 font-medium' : 'text-slate-400 hover:text-white' }}">
+                                    Grup Kontak
+                                </a>
+                            </div>
+                        </div>
                         <a href="{{ route('documentation') }}"
                             class="flex items-center gap-3 px-4 py-3 rounded-lg transition-all {{ request()->routeIs('documentation') ? 'bg-primary-600 text-white glow-green' : 'hover:bg-slate-700/50 text-slate-300' }}">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

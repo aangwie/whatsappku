@@ -14,6 +14,8 @@ use App\Http\Controllers\Client\ClientDashboardController;
 use App\Http\Controllers\Client\DeviceController;
 use App\Http\Controllers\Client\ClientMessageController;
 use App\Http\Controllers\Client\SettingsController;
+use App\Http\Controllers\ContactGroupController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\Api\ApiController;
 use Illuminate\Support\Facades\Route;
 
@@ -46,6 +48,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/documentation', function () {
         return view('documentation');
     })->name('documentation');
+
+    // Contact Management
+    Route::resource('contact-groups', ContactGroupController::class)->except(['create', 'show', 'edit']);
+    Route::resource('contacts', ContactController::class)->except(['create', 'show', 'edit']);
 
     // Admin routes
     Route::middleware(\App\Http\Middleware\AdminMiddleware::class)
