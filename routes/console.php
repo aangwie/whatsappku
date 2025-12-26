@@ -20,17 +20,4 @@ Artisan::command('messages:cleanup', function () {
     }
 })->purpose('Bersihkan pesan lama secara otomatis');
 
-Schedule::call(function () {
-    $expiredUsers = User::whereNotNull('package_expired_at')
-        ->where('package_expired_at', '<', now())
-        ->get();
-
-    foreach ($expiredUsers as $user) {
-        $user->devices()->each(function ($device) {
-            $device->delete();
-        });
-        $user->package_id = null;
-        $user->package_expired_at = null;
-        $user->save();
-    }
-})->daily();
+Schedule::command('packages:cleanup-expired')->daily();

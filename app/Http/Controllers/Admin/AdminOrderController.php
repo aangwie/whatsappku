@@ -25,9 +25,14 @@ class AdminOrderController extends Controller
         $order->status = 'approved';
         $order->approved_at = now();
 
-        // Calculate expiration from ordered_at
-        $days = $package->billing_cycle === 'yearly' ? 365 : 30;
-        $order->expired_at = $order->ordered_at->addDays($days);
+        // Calculate expiration from approved_at (activation time)
+        $days = 30;
+        if ($package->billing_cycle === 'yearly') {
+            $days = 365;
+        } elseif ($package->billing_cycle === 'trial_3_days') {
+            $days = 3;
+        }
+        $order->expired_at = now()->addDays($days);
         $order->save();
 
         // Update User
@@ -60,7 +65,12 @@ class AdminOrderController extends Controller
         }
 
         $package = $order->package;
-        $days = $package->billing_cycle === 'yearly' ? 365 : 30;
+        $days = 30;
+        if ($package->billing_cycle === 'yearly') {
+            $days = 365;
+        } elseif ($package->billing_cycle === 'trial_3_days') {
+            $days = 3;
+        }
 
         // Extend from current expired_at or now() if already expired
         $baseDate = $order->expired_at && $order->expired_at->isFuture() ? $order->expired_at : now();

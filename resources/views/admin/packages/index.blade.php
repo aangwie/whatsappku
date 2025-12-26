@@ -72,10 +72,13 @@
                             <td class="py-3 px-2 text-slate-300">{{ number_format($package->message_limit) }} Pesan</td>
                             <td class="py-3 px-2 text-slate-300">{{ number_format($package->device_limit) }} Perangkat</td>
                             <td class="py-3 px-2">
-                                <span
-                                    class="px-2 py-1 rounded-full text-xs {{ $package->billing_cycle === 'yearly' ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20' : 'bg-blue-500/10 text-blue-400 border border-blue-500/20' }}">
-                                    {{ $package->billing_cycle === 'yearly' ? 'Tahunan' : 'Bulanan' }}
-                                </span>
+                                @if($package->billing_cycle === 'yearly')
+                                    <span class="px-2 py-1 rounded-full text-xs bg-purple-500/10 text-purple-400 border border-purple-500/20">Tahunan</span>
+                                @elseif($package->billing_cycle === 'trial_3_days')
+                                    <span class="px-2 py-1 rounded-full text-xs bg-green-500/10 text-green-400 border border-green-500/20">Trial 3 Hari</span>
+                                @else
+                                    <span class="px-2 py-1 rounded-full text-xs bg-blue-500/10 text-blue-400 border border-blue-500/20">Bulanan</span>
+                                @endif
                             </td>
                             <td class="py-3 px-2 text-right">
                                 <div class="flex items-center justify-end gap-2">
@@ -207,6 +210,7 @@
                                             <select name="billing_cycle" class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:border-primary-500">
                                                 <option value="monthly">Bulanan</option>
                                                 <option value="yearly">Tahunan</option>
+                                                <option value="trial_3_days">Trial 3 Hari</option>
                                             </select>
                                         </div>
                                     </div>
@@ -342,6 +346,7 @@
                                             <select name="billing_cycle" class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:border-primary-500">
                                                 <option value="monthly" ${package.billing_cycle === 'monthly' ? 'selected' : ''}>Bulanan</option>
                                                 <option value="yearly" ${package.billing_cycle === 'yearly' ? 'selected' : ''}>Tahunan</option>
+                                                <option value="trial_3_days" ${package.billing_cycle === 'trial_3_days' ? 'selected' : ''}>Trial 3 Hari</option>
                                             </select>
                                         </div>
                                     </div>
