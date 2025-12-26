@@ -7,6 +7,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Mail\Mailables\Address;
+use App\Models\SmtpSetting;
 use Illuminate\Queue\SerializesModels;
 
 class ActivationMail extends Mailable
@@ -28,8 +30,13 @@ class ActivationMail extends Mailable
      */
     public function envelope(): Envelope
     {
+        $smtp = SmtpSetting::getActive();
+        $fromAddress = $smtp ? $smtp->mail_from_address : config('mail.from.address');
+        $fromName = $smtp ? $smtp->mail_from_name : config('mail.from.name');
+
         return new Envelope(
-            subject: 'Activation Mail',
+            from: new Address($fromAddress, $fromName),
+            subject: 'Aktivasi Akun - WhatsAppKu',
         );
     }
 

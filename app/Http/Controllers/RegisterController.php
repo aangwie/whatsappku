@@ -55,9 +55,13 @@ class RegisterController extends Controller
             // Apply SMTP settings
             $smtp->applyToConfig();
 
-            Mail::to($user->email)->send(new ActivationMail($user));
+            // Force forget mailers again just to be sure
+            Mail::forgetMailers();
+
+            Mail::mailer('smtp')->to($user->email)->send(new ActivationMail($user));
         } catch (\Exception $e) {
-            // Optional: log error
+            // Log error for debugging
+            \Illuminate\Support\Facades\Log::error('Mail Registration Error: ' . $e->getMessage());
             return back()->with('error', 'Gagal mengirim email aktivasi: ' . $e->getMessage());
         }
 
