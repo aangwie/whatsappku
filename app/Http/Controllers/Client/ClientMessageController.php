@@ -37,6 +37,11 @@ class ClientMessageController extends Controller
         ]);
 
         $user = auth()->user();
+
+        if (!$user->canSendMessage()) {
+            return back()->withErrors(['message' => 'Anda telah mencapai batas pengiriman pesan paket Anda. Silakan upgrade paket Anda untuk terus mengirim pesan.']);
+        }
+
         $device = $user->devices()->where('id', $validated['device_id'])->first();
 
         if (!$device || !$device->isConnected()) {

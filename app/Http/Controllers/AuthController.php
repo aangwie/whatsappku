@@ -36,7 +36,7 @@ class AuthController extends Controller
             if (!$user->is_active) {
                 Auth::logout();
                 return back()->withErrors([
-                    'email' => 'Your account has been deactivated.',
+                    'email' => 'Akun Anda belum aktif. Silakan hubungi admin atau periksa email untuk aktivasi.',
                 ]);
             }
 

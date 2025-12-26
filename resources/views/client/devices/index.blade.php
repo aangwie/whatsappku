@@ -8,16 +8,21 @@
             <h1 class="text-3xl font-bold text-white">Perangkat</h1>
             <p class="text-slate-400 mt-1">Kelola perangkat WhatsApp yang terhubung</p>
         </div>
-        @if($canAddDevice)
-            <a href="{{ route('client.devices.create') }}"
-                class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium transition-colors">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                </svg>
-                Tambah Perangkat
-            </a>
+        @if(auth()->user()->is_device_active)
+            @if($canAddDevice)
+                <a href="{{ route('client.devices.create') }}"
+                    class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                    </svg>
+                    Tambah Perangkat
+                </a>
+            @else
+                <span class="text-slate-400 text-sm">Batas perangkat tercapai ({{ auth()->user()->device_limit }})</span>
+            @endif
         @else
-            <span class="text-slate-400 text-sm">Batas perangkat tercapai ({{ auth()->user()->device_limit }})</span>
+            <span class="text-red-400 text-sm font-medium bg-red-500/10 px-3 py-1 rounded-lg border border-red-500/20">Akses
+                penambahan perangkat belum aktif. Silakan order layanan yang disediakan.</span>
         @endif
     </div>
 
@@ -104,13 +109,15 @@
             </svg>
             <h3 class="text-xl font-semibold text-white mb-2">Belum Ada Perangkat</h3>
             <p class="text-slate-400 mb-6">Tambahkan perangkat untuk mulai mengirim pesan WhatsApp</p>
-            <a href="{{ route('client.devices.create') }}"
-                class="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium transition-colors">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                </svg>
-                Tambah Perangkat Pertama
-            </a>
+            @if(auth()->user()->is_device_active)
+                <a href="{{ route('client.devices.create') }}"
+                    class="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                    </svg>
+                    Tambah Perangkat Pertama
+                </a>
+            @endif
         </div>
     @endif
 @endsection

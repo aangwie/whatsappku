@@ -67,7 +67,7 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 gap-6 pt-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6">
                         <div>
                             <label for="auto_delete_hours" class="block text-sm font-medium text-slate-300 mb-2">Hapus Pesan
                                 Otomatis</label>
@@ -82,6 +82,16 @@
                             </select>
                             <p class="mt-2 text-sm text-slate-500">Pilih durasi waktu pesan akan disimpan sebelum dihapus
                                 otomatis oleh sistem.</p>
+                        </div>
+                        <div>
+                            <label for="whatsapp_cs_number" class="block text-sm font-medium text-slate-300 mb-2">Nomor
+                                WhatsApp CS</label>
+                            <input type="text" id="whatsapp_cs_number" name="whatsapp_cs_number"
+                                value="{{ old('whatsapp_cs_number', $whatsappCsNumber) }}"
+                                class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                                placeholder="628123456789">
+                            <p class="mt-2 text-sm text-slate-500">Masukkan nomor WhatsApp CS (awali dengan kode negara,
+                                misal: 62).</p>
                         </div>
                     </div>
                 </div>
@@ -176,38 +186,38 @@
                 color: '#cbd5e1',
                 width: '800px',
                 html: `
-                        <div class="text-left space-y-6 text-sm overflow-y-auto max-h-[60vh] pr-2 custom-scrollbar text-white">
-                            <section>
-                                <h4 class="text-primary-400 font-bold mb-2">1. Localhost (Windows)</h4>
-                                <p class="mb-2">Gunakan <strong>Task Scheduler</strong> Windows:</p>
-                                <ul class="list-disc list-inside space-y-1 text-slate-300">
-                                    <li>Buka Task Scheduler.</li>
-                                    <li>Buat Basic Task baru namanya "WhatsAppKu-Cleanup".</li>
-                                    <li>Trigger: Daily atau Hourly.</li>
-                                    <li>Action: Start a program.</li>
-                                    <li>Program/script: <code class="bg-slate-900 px-1 rounded text-primary-300 font-mono">php</code></li>
-                                    <li>Arguments: <code class="bg-slate-900 px-1 rounded text-primary-300 font-mono">c:\\xampp\\htdocs\\whatsappku\\artisan schedule:run</code></li>
-                                </ul>
-                                <p class="mt-2 italic text-xs text-slate-400">Atau gunakan terminal: <code>php artisan schedule:work</code> selama pengembangan.</p>
-                            </section>
+                            <div class="text-left space-y-6 text-sm overflow-y-auto max-h-[60vh] pr-2 custom-scrollbar text-white">
+                                <section>
+                                    <h4 class="text-primary-400 font-bold mb-2">1. Localhost (Windows)</h4>
+                                    <p class="mb-2">Gunakan <strong>Task Scheduler</strong> Windows:</p>
+                                    <ul class="list-disc list-inside space-y-1 text-slate-300">
+                                        <li>Buka Task Scheduler.</li>
+                                        <li>Buat Basic Task baru namanya "WhatsAppKu-Cleanup".</li>
+                                        <li>Trigger: Daily atau Hourly.</li>
+                                        <li>Action: Start a program.</li>
+                                        <li>Program/script: <code class="bg-slate-900 px-1 rounded text-primary-300 font-mono">php</code></li>
+                                        <li>Arguments: <code class="bg-slate-900 px-1 rounded text-primary-300 font-mono">c:\\xampp\\htdocs\\whatsappku\\artisan schedule:run</code></li>
+                                    </ul>
+                                    <p class="mt-2 italic text-xs text-slate-400">Atau gunakan terminal: <code>php artisan schedule:work</code> selama pengembangan.</p>
+                                </section>
 
-                            <section>
-                                <h4 class="text-primary-400 font-bold mb-2">2. Shared Hosting (cPanel)</h4>
-                                <p class="mb-2">Gunakan menu <strong>Cron Jobs</strong> di cPanel:</p>
-                                <ul class="list-disc list-inside space-y-1 text-slate-300">
-                                    <li>Pilih Common Settings: <strong>Once Per Minute (* * * * *)</strong>.</li>
-                                    <li>Command (Sesuaikan path):<br>
-                                        <code class="block bg-slate-900 p-2 mt-1 rounded border border-slate-700 break-all text-primary-300 font-mono text-xs">/usr/local/bin/php /home/username/public_html/artisan schedule:run >> /dev/null 2>&1</code>
-                                    </li>
-                                </ul>
-                                <p class="mt-2 text-xs text-slate-400">Ganti <code>/home/username/public_html</code> dengan path root aplikasi Anda di server.</p>
-                            </section>
+                                <section>
+                                    <h4 class="text-primary-400 font-bold mb-2">2. Shared Hosting (cPanel)</h4>
+                                    <p class="mb-2">Gunakan menu <strong>Cron Jobs</strong> di cPanel:</p>
+                                    <ul class="list-disc list-inside space-y-1 text-slate-300">
+                                        <li>Pilih Common Settings: <strong>Once Per Minute (* * * * *)</strong>.</li>
+                                        <li>Command (Sesuaikan path):<br>
+                                            <code class="block bg-slate-900 p-2 mt-1 rounded border border-slate-700 break-all text-primary-300 font-mono text-xs">/usr/local/bin/php /home/username/public_html/artisan schedule:run >> /dev/null 2>&1</code>
+                                        </li>
+                                    </ul>
+                                    <p class="mt-2 text-xs text-slate-400">Ganti <code>/home/username/public_html</code> dengan path root aplikasi Anda di server.</p>
+                                </section>
 
-                            <section class="bg-primary-900/20 p-3 rounded-lg border border-primary-500/30">
-                                <p class="text-primary-300"><strong>Penting:</strong> Fitur hapus otomatis memerlukan Scheduler tetap aktif untuk mengecek pesan setiap jam. Pastikan perintah <code>schedule:run</code> sudah terdaftar.</p>
-                            </section>
-                        </div>
-                    `,
+                                <section class="bg-primary-900/20 p-3 rounded-lg border border-primary-500/30">
+                                    <p class="text-primary-300"><strong>Penting:</strong> Fitur hapus otomatis memerlukan Scheduler tetap aktif untuk mengecek pesan setiap jam. Pastikan perintah <code>schedule:run</code> sudah terdaftar.</p>
+                                </section>
+                            </div>
+                        `,
                 confirmButtonText: 'Tutup',
                 confirmButtonColor: '#10b981',
             });

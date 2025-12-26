@@ -11,6 +11,11 @@ use App\Http\Controllers\Admin\SystemSettingsController;
 use App\Http\Controllers\Admin\DeviceController as AdminDeviceController;
 use App\Http\Controllers\Admin\ProfileController as AdminProfileController;
 use App\Http\Controllers\Client\ClientDashboardController;
+use App\Http\Controllers\Admin\AdminPackageController;
+use App\Http\Controllers\RegisterController;
+use App\Http\Controllers\Client\ClientPackageController;
+use App\Http\Controllers\Client\ClientOrderController;
+use App\Http\Controllers\Admin\AdminOrderController;
 use App\Http\Controllers\Client\DeviceController;
 use App\Http\Controllers\Client\ClientMessageController;
 use App\Http\Controllers\Client\SettingsController;
@@ -32,6 +37,11 @@ Route::middleware('guest')->group(function () {
     });
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
+
+    // Registration
+    Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
+    Route::post('/register', [RegisterController::class, 'register']);
+    Route::get('/activate/{token}', [RegisterController::class, 'activate'])->name('activate');
 
     // Password Reset
     Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('password.request');
@@ -69,6 +79,17 @@ Route::middleware('auth')->group(function () {
             Route::post('/clients/{client}/regenerate-api-key', [ClientController::class, 'regenerateApiKey'])
                 ->name('clients.regenerate-api-key');
 
+            // Package management
+            Route::resource('packages', AdminPackageController::class)->except(['create', 'show', 'edit']);
+
+            // Orders
+            Route::get('orders', [AdminOrderController::class, 'index'])->name('orders.index');
+            Route::post('orders/{order}/approve', [AdminOrderController::class, 'approve'])->name('orders.approve');
+            Route::post('orders/{order}/reject', [AdminOrderController::class, 'reject'])->name('orders.reject');
+            Route::post('orders/{order}/extend', [AdminOrderController::class, 'extend'])->name('orders.extend');
+            Route::post('orders/{order}/revoke', [AdminOrderController::class, 'revoke'])->name('orders.revoke');
+            Route::delete('orders/{order}', [AdminOrderController::class, 'destroy'])->name('orders.destroy');
+
             // Messages
             Route::get('/messages', [AdminMessageController::class, 'index'])->name('messages.index');
             Route::post('/messages/send', [AdminMessageController::class, 'send'])->name('messages.send');
@@ -103,6 +124,9 @@ Route::middleware('auth')->group(function () {
             Route::post('/devices/{device}/disconnect', [AdminDeviceController::class, 'disconnect'])->name('devices.disconnect');
             Route::delete('/devices/{device}', [AdminDeviceController::class, 'destroy'])->name('devices.destroy');
 
+            // Package management
+            Route::resource('packages', AdminPackageController::class)->except(['create', 'show', 'edit']);
+
             // Admin Profile
             Route::get('/profile', [AdminProfileController::class, 'index'])->name('profile.index');
             Route::put('/profile', [AdminProfileController::class, 'updateProfile'])->name('profile.update');
@@ -126,6 +150,15 @@ Route::middleware('auth')->group(function () {
             Route::get('/devices/{device}/logs', [DeviceController::class, 'getLogs'])->name('devices.logs');
             Route::post('/devices/{device}/disconnect', [DeviceController::class, 'disconnect'])->name('devices.disconnect');
             Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])->name('devices.destroy');
+
+            // Packages
+            Route::get('/packages', [ClientPackageController::class, 'index'])->name('packages.index');
+
+            // Orders
+            Route::get('orders', [ClientOrderController::class, 'index'])->name('orders.index');
+            Route::post('orders', [ClientOrderController::class, 'store'])->name('orders.store');
+            Route::post('orders/{order}/confirm', [ClientOrderController::class, 'confirm'])->name('orders.confirm');
+            Route::delete('orders/{order}/cancel', [ClientOrderController::class, 'cancel'])->name('orders.cancel');
 
             // Messages
             Route::get('/messages', [ClientMessageController::class, 'index'])->name('messages.index');

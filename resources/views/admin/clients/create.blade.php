@@ -62,6 +62,24 @@
                 </div>
 
                 <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-3">Status Batas Perangkat</label>
+                    <div class="flex items-center gap-6">
+                        <label class="flex items-center gap-2 cursor-pointer group">
+                            <input type="radio" name="is_device_active" value="1" {{ old('is_device_active', '1') == '1' ? 'checked' : '' }}
+                                class="w-5 h-5 border-slate-600 bg-slate-800 text-primary-500 focus:ring-primary-500 focus:ring-offset-0">
+                            <span class="text-slate-300 group-hover:text-white transition-colors">Aktif</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer group">
+                            <input type="radio" name="is_device_active" value="0" {{ old('is_device_active') == '0' ? 'checked' : '' }}
+                                class="w-5 h-5 border-slate-600 bg-slate-800 text-primary-500 focus:ring-primary-500 focus:ring-offset-0">
+                            <span class="text-slate-300 group-hover:text-white transition-colors">Tidak Aktif</span>
+                        </label>
+                    </div>
+                    <p class="mt-2 text-xs text-slate-500">Jika tidak aktif, klien tidak dapat menambahkan perangkat baru
+                        meskipun limit masih tersedia.</p>
+                </div>
+
+                <div>
                     <label for="device_limit" class="block text-sm font-medium text-slate-300 mb-2">Batas Perangkat</label>
                     <input type="number" id="device_limit" name="device_limit" value="{{ old('device_limit', 1) }}" required
                         min="1" max="100"

@@ -40,6 +40,7 @@ class ClientController extends Controller
             'password' => 'required|string|min:6',
             'phone_number' => 'nullable|string|max:20',
             'device_limit' => 'required|integer|min:1|max:100',
+            'is_device_active' => 'required|boolean',
         ]);
 
         $user = User::create([
@@ -51,6 +52,7 @@ class ClientController extends Controller
             'api_key' => User::generateApiKey(),
             'device_limit' => $validated['device_limit'],
             'is_active' => true,
+            'is_device_active' => $validated['is_device_active'],
         ]);
 
         return redirect()->route('admin.clients.index')
@@ -84,6 +86,7 @@ class ClientController extends Controller
             'phone_number' => 'nullable|string|max:20',
             'device_limit' => 'required|integer|min:1|max:100',
             'is_active' => 'boolean',
+            'is_device_active' => 'required|boolean',
         ]);
 
         $client->name = $validated['name'];
@@ -91,6 +94,7 @@ class ClientController extends Controller
         $client->phone_number = $validated['phone_number'] ?? null;
         $client->device_limit = $validated['device_limit'];
         $client->is_active = $request->has('is_active');
+        $client->is_device_active = $validated['is_device_active'];
 
         if (!empty($validated['password'])) {
             $client->password = bcrypt($validated['password']);

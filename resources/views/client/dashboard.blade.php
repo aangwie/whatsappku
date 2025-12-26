@@ -15,7 +15,11 @@
         <div class="flex items-center justify-between">
             <div>
                 <p class="text-slate-400 text-sm">Penggunaan Perangkat</p>
-                <p class="text-3xl font-bold text-white mt-1">{{ $devices->count() }}/{{ $user->device_limit }}</p>
+                @if($user->is_device_active)
+                    <p class="text-3xl font-bold text-white mt-1">{{ $devices->count() }}/{{ $user->device_limit }}</p>
+                @else
+                    <p class="text-3xl font-bold text-white mt-1">0/0</p>
+                @endif
             </div>
             <div class="w-12 h-12 rounded-xl bg-purple-500/20 flex items-center justify-center">
                 <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -156,9 +160,11 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
             </svg>
             <p class="text-slate-400 mb-4">Belum ada perangkat</p>
-            <a href="{{ route('client.devices.create') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium transition-colors">
-                Tambah Perangkat Pertama
-            </a>
+            @if($user->canAddDevice())
+                <a href="{{ route('client.devices.create') }}" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium transition-colors">
+                    Tambah Perangkat Pertama
+                </a>
+            @endif
         </div>
     @endif
 </div>

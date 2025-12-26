@@ -16,8 +16,9 @@ class SystemSettingsController extends Controller
     {
         $gatewayUrl = Setting::getValue('gateway_url', env('WHATSAPP_GATEWAY_URL', 'http://localhost:3123'));
         $autoDeleteHours = Setting::getValue('auto_delete_hours', 0);
+        $whatsappCsNumber = Setting::getValue('whatsapp_cs_number');
 
-        return view('admin.settings.index', compact('gatewayUrl', 'autoDeleteHours'));
+        return view('admin.settings.index', compact('gatewayUrl', 'autoDeleteHours', 'whatsappCsNumber'));
     }
 
     /**
@@ -28,10 +29,12 @@ class SystemSettingsController extends Controller
         $validated = $request->validate([
             'gateway_url' => 'required|url',
             'auto_delete_hours' => 'required|integer|min:0',
+            'whatsapp_cs_number' => 'nullable|string|max:20',
         ]);
 
         Setting::setValue('gateway_url', $validated['gateway_url']);
         Setting::setValue('auto_delete_hours', $validated['auto_delete_hours']);
+        Setting::setValue('whatsapp_cs_number', $validated['whatsapp_cs_number']);
 
         return back()->with('success', 'Pengaturan sistem berhasil diperbarui.');
     }

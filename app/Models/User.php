@@ -23,10 +23,14 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'package_id',
+        'package_expired_at',
         'api_key',
         'phone_number',
         'device_limit',
         'is_active',
+        'is_device_active',
+        'activation_token',
     ];
 
     /**
@@ -49,7 +53,9 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'package_expired_at' => 'datetime',
             'is_active' => 'boolean',
+            'is_device_active' => 'boolean',
         ];
     }
 
@@ -102,6 +108,9 @@ class User extends Authenticatable
      */
     public function canAddDevice(): bool
     {
+        if (!$this->is_device_active) {
+            return false;
+        }
         return $this->devices()->count() < $this->device_limit;
     }
 
@@ -127,5 +136,60 @@ class User extends Authenticatable
     public function contacts()
     {
         return $this->hasMany(Contact::class);
+    }
+
+    /**
+     * Get the package that the user belongs to.
+     */
+    public function package()
+    {
+        return $this->belongsTo(Package::class);
+    }
+
+    public function orders()
+    {
+        return $this->hasMany(PackageOrder::class);
+    }
+
+    /**
+     * Check if user can send a message based on their package limit and expiration
+     */
+    public function canSendMessage(): bool
+    {
+        if ($this->isAdmin()) {
+            return true;
+        }
+
+        if (!$this->package) {
+            return false;
+        }
+
+        // Check expiration
+        if ($this->package_expired_at && $this->package_expired_at->isPast()) {
+            return false;
+        }
+
+        $totalMessagesCount = $this->messages()->count();
+
+        return $totalMessagesCount < $this->package->message_limit;
+    }
+
+    /**
+     * Get remaining messages count
+     */
+    public function getRemainingMessagesCount(): int
+    {
+        if ($this->isAdmin()) {
+            return 999999;
+        }
+
+        if (!$this->package) {
+            return 0;
+        }
+
+        $totalMessagesCount = $this->messages()->count();
+        $remaining = $this->package->message_limit - $totalMessagesCount;
+
+        return $remaining > 0 ? $remaining : 0;
     }
 }
