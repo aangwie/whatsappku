@@ -39,7 +39,17 @@
                 @method('PUT')
 
                 <div class="space-y-4">
-                    <h3 class="text-lg font-medium text-white border-b border-slate-700 pb-2">WhatsApp Gateway</h3>
+                    <div class="flex items-center justify-between border-b border-slate-700 pb-2">
+                        <h3 class="text-lg font-medium text-white">WhatsApp Gateway</h3>
+                        <button type="button" onclick="showCronjobTutorial()"
+                            class="text-sm text-primary-400 hover:text-primary-300 flex items-center gap-1 transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            Petunjuk Cronjob
+                        </button>
+                    </div>
 
                     <div class="grid grid-cols-1 gap-6">
                         <div>
@@ -54,6 +64,24 @@
                                 - Gunakan <code>http://localhost:3123</code> untuk Localhost / VPS.<br>
                                 - Gunakan <code>https://subdomain.domain.com</code> untuk Shared Hosting.
                             </p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-6 pt-6">
+                        <div>
+                            <label for="auto_delete_hours" class="block text-sm font-medium text-slate-300 mb-2">Hapus Pesan
+                                Otomatis</label>
+                            <select id="auto_delete_hours" name="auto_delete_hours"
+                                class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors">
+                                <option value="0" {{ $autoDeleteHours == 0 ? 'selected' : '' }}>Nonaktif</option>
+                                <option value="6" {{ $autoDeleteHours == 6 ? 'selected' : '' }}>Setiap 6 Jam</option>
+                                <option value="24" {{ $autoDeleteHours == 24 ? 'selected' : '' }}>Setiap 1 Hari</option>
+                                <option value="72" {{ $autoDeleteHours == 72 ? 'selected' : '' }}>Setiap 3 Hari</option>
+                                <option value="168" {{ $autoDeleteHours == 168 ? 'selected' : '' }}>Setiap 1 Minggu</option>
+                                <option value="720" {{ $autoDeleteHours == 720 ? 'selected' : '' }}>Setiap 1 Bulan</option>
+                            </select>
+                            <p class="mt-2 text-sm text-slate-500">Pilih durasi waktu pesan akan disimpan sebelum dihapus
+                                otomatis oleh sistem.</p>
                         </div>
                     </div>
                 </div>
@@ -138,3 +166,65 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        function showCronjobTutorial() {
+            Swal.fire({
+                title: '<span class="text-white">Petunjuk Pengaturan Cronjob</span>',
+                background: '#1e293b',
+                color: '#cbd5e1',
+                width: '800px',
+                html: `
+                        <div class="text-left space-y-6 text-sm overflow-y-auto max-h-[60vh] pr-2 custom-scrollbar text-white">
+                            <section>
+                                <h4 class="text-primary-400 font-bold mb-2">1. Localhost (Windows)</h4>
+                                <p class="mb-2">Gunakan <strong>Task Scheduler</strong> Windows:</p>
+                                <ul class="list-disc list-inside space-y-1 text-slate-300">
+                                    <li>Buka Task Scheduler.</li>
+                                    <li>Buat Basic Task baru namanya "WhatsAppKu-Cleanup".</li>
+                                    <li>Trigger: Daily atau Hourly.</li>
+                                    <li>Action: Start a program.</li>
+                                    <li>Program/script: <code class="bg-slate-900 px-1 rounded text-primary-300 font-mono">php</code></li>
+                                    <li>Arguments: <code class="bg-slate-900 px-1 rounded text-primary-300 font-mono">c:\\xampp\\htdocs\\whatsappku\\artisan schedule:run</code></li>
+                                </ul>
+                                <p class="mt-2 italic text-xs text-slate-400">Atau gunakan terminal: <code>php artisan schedule:work</code> selama pengembangan.</p>
+                            </section>
+
+                            <section>
+                                <h4 class="text-primary-400 font-bold mb-2">2. Shared Hosting (cPanel)</h4>
+                                <p class="mb-2">Gunakan menu <strong>Cron Jobs</strong> di cPanel:</p>
+                                <ul class="list-disc list-inside space-y-1 text-slate-300">
+                                    <li>Pilih Common Settings: <strong>Once Per Minute (* * * * *)</strong>.</li>
+                                    <li>Command (Sesuaikan path):<br>
+                                        <code class="block bg-slate-900 p-2 mt-1 rounded border border-slate-700 break-all text-primary-300 font-mono text-xs">/usr/local/bin/php /home/username/public_html/artisan schedule:run >> /dev/null 2>&1</code>
+                                    </li>
+                                </ul>
+                                <p class="mt-2 text-xs text-slate-400">Ganti <code>/home/username/public_html</code> dengan path root aplikasi Anda di server.</p>
+                            </section>
+
+                            <section class="bg-primary-900/20 p-3 rounded-lg border border-primary-500/30">
+                                <p class="text-primary-300"><strong>Penting:</strong> Fitur hapus otomatis memerlukan Scheduler tetap aktif untuk mengecek pesan setiap jam. Pastikan perintah <code>schedule:run</code> sudah terdaftar.</p>
+                            </section>
+                        </div>
+                    `,
+                confirmButtonText: 'Tutup',
+                confirmButtonColor: '#10b981',
+            });
+        }
+    </script>
+    <style>
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 10px;
+        }
+    </style>
+@endpush
