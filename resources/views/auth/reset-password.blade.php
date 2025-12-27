@@ -101,7 +101,7 @@
             </div>
 
             <p class="text-center text-slate-500 text-sm mt-6">
-                &copy; {{ date('Y') }} WhatsAppKu. Hak cipta dilindungi.
+                &copy; {{ date('Y') }} {{ config('app.name') }}. Hak cipta dilindungi.
             </p>
         </div>
     </div>
