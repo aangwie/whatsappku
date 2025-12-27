@@ -2,23 +2,23 @@
 <tr>
     <td class="header">
         @php
-            $finalUrl = (strpos($url, 'localhost') !== false) ? url('/') : $url;
-            $customLogo = \App\Models\Setting::getValue('favicon');
-            $logoSrc = null;
+            // Use the current application URL for the link to avoid localhost issues
+            $finalUrl = url('/');
 
-            if ($customLogo && preg_match('/^data:image\/(\w+);base64,(.+)$/', $customLogo, $matches)) {
-                try {
-                    $extension = $matches[1];
-                    $data = base64_decode($matches[2]);
-                    $logoSrc = $message->embedData($data, 'logo.' . $extension);
-                } catch (\Exception $e) {
-                    $logoSrc = $customLogo; // Fallback to raw base64 if embedding fails
-                }
+            // Get custom logo from settings
+            $customLogo = \App\Models\Setting::getValue('favicon');
+
+            // Clean up base64 string (ensure it's a single line with no whitespace)
+            if ($customLogo && strpos($customLogo, 'data:image') === 0) {
+                $customLogo = preg_replace('/\s+/', '', $customLogo);
+            } else {
+                $customLogo = null;
             }
         @endphp
         <a href="{{ $finalUrl }}" style="display: inline-block;">
-            @if ($logoSrc)
-                <img src="{{ $logoSrc }}" class="logo" alt="{{ config('app.name') }}" style="max-height: 50px;">
+            @if ($customLogo)
+                <img src="{{ $customLogo }}" class="logo" alt="{{ config('app.name') }}"
+                    style="max-height: 75px; width: auto;">
             @elseif (trim($slot) === 'Laravel')
                 <img src="https://laravel.com/img/notification-logo.png" class="logo" alt="Laravel Logo">
             @else
