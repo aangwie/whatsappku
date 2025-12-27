@@ -189,6 +189,36 @@ class UpdateController extends Controller
         }
     }
 
+    public function clearConfig()
+    {
+        try {
+            \Illuminate\Support\Facades\Artisan::call('config:clear');
+            return response()->json([
+                'success' => true,
+                'message' => 'Config cache berhasil dibersihkan.'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => 'Gagal membersihkan config cache: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    public function clearCache()
+    {
+        try {
+            \Illuminate\Support\Facades\Artisan::call('cache:clear');
+            return response()->json([
+                'success' => true,
+                'message' => 'Application cache berhasil dibersihkan.'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => 'Gagal membersihkan application cache: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
     private function runGitCommand($command)
     {
         return $this->runCommand($command);

@@ -106,6 +106,8 @@ Route::middleware('auth')->group(function () {
             Route::post('/update/check', [UpdateController::class, 'checkUpdate'])->name('update.check');
             Route::post('/update/init', [UpdateController::class, 'initializeRepo'])->name('update.init');
             Route::post('/update/do', [UpdateController::class, 'doUpdate'])->name('update.do');
+            Route::post('/update/clear-config', [UpdateController::class, 'clearConfig'])->name('update.clear-config');
+            Route::post('/update/clear-cache', [UpdateController::class, 'clearCache'])->name('update.clear-cache');
 
             // System Settings (Gateway URL)
             Route::get('/settings', [SystemSettingsController::class, 'index'])->name('settings.index');
