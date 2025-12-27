@@ -9,6 +9,7 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Mail\Mailables\Address;
 use App\Models\SmtpSetting;
+use App\Models\Setting;
 use Illuminate\Queue\SerializesModels;
 
 class ActivationMail extends Mailable
@@ -16,6 +17,7 @@ class ActivationMail extends Mailable
     use Queueable, SerializesModels;
 
     public $user;
+    public $logoCid = null;
 
     /**
      * Create a new message instance.
@@ -26,37 +28,39 @@ class ActivationMail extends Mailable
     }
 
     /**
-     * Get the message envelope.
+     * Build the message.
      */
-    public function envelope(): Envelope
+    public function build()
     {
         $smtp = SmtpSetting::getActive();
         $fromAddress = $smtp ? $smtp->mail_from_address : config('mail.from.address');
         $fromName = $smtp ? $smtp->mail_from_name : config('mail.from.name');
+        $appName = config('app.name');
 
-        return new Envelope(
-            from: new Address($fromAddress, $fromName),
-            subject: 'Aktivasi Akun - WhatsAppKu',
-        );
-    }
+        $mail = $this->from($fromAddress, $fromName)
+            ->subject("Aktivasi Akun - {$appName}")
+            ->markdown('emails.activation');
 
-    /**
-     * Get the message content definition.
-     */
-    public function content(): Content
-    {
-        return new Content(
-            markdown: 'emails.activation',
-        );
-    }
+        // Embed logo if available
+        $customLogo = Setting::getValue('favicon');
+        if ($customLogo && preg_match('/^data:image\/(\w+);base64,(.+)$/', $customLogo, $matches)) {
+            $extension = $matches[1];
+            $data = base64_decode($matches[2]);
 
-    /**
-     * Get the attachments for the message.
-     *
-     * @return array<int, \Illuminate\Mail\Mailables\Attachment>
-     */
-    public function attachments(): array
-    {
-        return [];
+            // Create temp file for embedding
+            $tempFile = tempnam(sys_get_temp_dir(), 'logo_') . '.' . $extension;
+            file_put_contents($tempFile, $data);
+
+            $this->logoCid = $mail->embed($tempFile);
+
+            // Clean up temp file after sending (using destructor or register_shutdown_function)
+            register_shutdown_function(function () use ($tempFile) {
+                if (file_exists($tempFile)) {
+                    @unlink($tempFile);
+                }
+            });
+        }
+
+        return $mail->with(['logoCid' => $this->logoCid]);
     }
 }

@@ -1,9 +1,9 @@
 ﻿<x-mail::message>
-# Aktivasi Akun WhatsAppKu
+# Aktivasi Akun WA BillNesia
 
 Halo {{ $user->name }},
 
-Terima kasih telah mendaftar di WhatsAppKu. Silakan klik tombol di bawah ini untuk mengaktifkan akun Anda.
+Terima kasih telah mendaftar di WA BillNesia. Silakan klik tombol di bawah ini untuk mengaktifkan akun Anda.
 
 <x-mail::button :url="route('activate', $user->activation_token)">
 Aktifkan Akun
