@@ -3,13 +3,13 @@
 @section('title', 'Grup Kontak')
 
 @section('content')
-    <div class="mb-8 flex items-center justify-between">
+    <div class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <h1 class="text-3xl font-bold text-white">Grup Kontak</h1>
+            <h1 class="text-2xl lg:text-3xl font-bold text-white">Grup Kontak</h1>
             <p class="text-slate-400 mt-1">Kelola kategori untuk kontak Anda</p>
         </div>
         <button onclick="showCreateGroupModal()"
-            class="px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium transition-colors flex items-center gap-2">
+            class="px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium transition-colors flex items-center justify-center gap-2 w-full sm:w-auto">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
             </svg>
@@ -92,14 +92,14 @@
                     title: '<span class="text-white">Tambah Grup Baru</span>',
                     background: '#1e293b',
                     html: `
-                    <form id="createGroupForm" action="{{ route('contact-groups.store') }}" method="POST">
-                        @csrf
-                        <div class="text-left">
-                            <label class="block text-sm font-medium text-slate-300 mb-2">Nama Grup</label>
-                            <input type="text" name="name" required class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:border-primary-500">
-                        </div>
-                    </form>
-                `,
+                            <form id="createGroupForm" action="{{ route('contact-groups.store') }}" method="POST">
+                                @csrf
+                                <div class="text-left">
+                                    <label class="block text-sm font-medium text-slate-300 mb-2">Nama Grup</label>
+                                    <input type="text" name="name" required class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:border-primary-500">
+                                </div>
+                            </form>
+                        `,
                     showCancelButton: true,
                     confirmButtonText: 'Simpan',
                     cancelButtonText: 'Batal',
@@ -115,15 +115,15 @@
                     title: '<span class="text-white">Edit Grup</span>',
                     background: '#1e293b',
                     html: `
-                    <form id="editGroupForm" action="/contact-groups/${id}" method="POST">
-                        @csrf
-                        @method('PUT')
-                        <div class="text-left">
-                            <label class="block text-sm font-medium text-slate-300 mb-2">Nama Grup</label>
-                            <input type="text" name="name" value="${name}" required class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:border-primary-500">
-                        </div>
-                    </form>
-                `,
+                            <form id="editGroupForm" action="/contact-groups/${id}" method="POST">
+                                @csrf
+                                @method('PUT')
+                                <div class="text-left">
+                                    <label class="block text-sm font-medium text-slate-300 mb-2">Nama Grup</label>
+                                    <input type="text" name="name" value="${name}" required class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:border-primary-500">
+                                </div>
+                            </form>
+                        `,
                     showCancelButton: true,
                     confirmButtonText: 'Perbarui',
                     cancelButtonText: 'Batal',

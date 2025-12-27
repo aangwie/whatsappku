@@ -3,14 +3,14 @@
 @section('title', 'Perangkat')
 
 @section('content')
-    <div class="flex items-center justify-between mb-8">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
-            <h1 class="text-3xl font-bold text-white">Semua Perangkat</h1>
+            <h1 class="text-2xl lg:text-3xl font-bold text-white">Semua Perangkat</h1>
             <p class="text-slate-400 mt-1">Kelola semua perangkat WhatsApp klien</p>
         </div>
         @if($canAddDevice)
             <a href="{{ route('admin.devices.create') }}"
-                class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium transition-colors">
+                class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium transition-colors w-full sm:w-auto">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                 </svg>

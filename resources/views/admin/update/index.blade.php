@@ -51,7 +51,7 @@
             <p class="text-lg text-white mb-4" id="status-message"></p>
         </div>
 
-        <div class="flex gap-4">
+        <div class="flex flex-wrap gap-4">
             <button id="btn-check"
                 class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors flex items-center gap-2">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

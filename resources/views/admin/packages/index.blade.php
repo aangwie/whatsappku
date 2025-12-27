@@ -3,13 +3,13 @@
 @section('title', 'Manajemen Paket')
 
 @section('content')
-    <div class="mb-8 flex items-center justify-between">
+    <div class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <h1 class="text-3xl font-bold text-white">Manajemen Paket</h1>
+            <h1 class="text-2xl lg:text-3xl font-bold text-white">Manajemen Paket</h1>
             <p class="text-slate-400 mt-1">Kelola paket langganan dan limit pesan</p>
         </div>
         <button onclick="showCreatePackageModal()"
-            class="px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium transition-colors flex items-center gap-2">
+            class="px-4 py-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium transition-colors flex items-center justify-center gap-2 w-full sm:w-auto">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
             </svg>
