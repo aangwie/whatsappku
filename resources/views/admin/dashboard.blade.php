@@ -8,6 +8,39 @@
         <p class="text-slate-400 mt-1">Selamat datang kembali, {{ auth()->user()->name }}!</p>
     </div>
 
+    <!-- Connection Status Notification -->
+    <div class="mb-8">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-xl {{ $connectionType === 'HTTPS' ? 'bg-primary-500/10 border border-primary-500/20 text-primary-400' : 'bg-blue-500/10 border border-blue-500/20 text-blue-400' }}">
+            <div class="flex items-center gap-3">
+                @if($connectionType === 'HTTPS')
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                @else
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                @endif
+                <div>
+                    <p class="text-sm font-medium">
+                        {{ $connectionMode === 'Forced' ? 'Preferensi Koneksi Diterapkan' : 'Mode Otomatis' }} ({{ $connectionMode }}) - 
+                        Koneksi {{ $connectionType }} sedang aktif.
+                    </p>
+                    <p class="text-xs opacity-70 mt-0.5">Ubah pengaturan untuk memaksa HTTP atau HTTPS di bawah ini.</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wider opacity-60">Paksa Koneksi:</span>
+                <select id="https-toggle" class="bg-slate-900/50 border border-current/20 rounded-lg text-xs font-medium focus:ring-0 focus:border-current/40 py-1 pl-2 pr-8 cursor-pointer transition-all">
+                    <option value="null" {{ is_null($forceHttps) ? 'selected' : '' }}>Otomatis (Default)</option>
+                    <option value="false" {{ $forceHttps === 'false' ? 'selected' : '' }}>Selalu HTTP</option>
+                    <option value="true" {{ $forceHttps === 'true' ? 'selected' : '' }}>Selalu HTTPS</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
     <!-- Stats Grid -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <!-- Total Clients -->
@@ -161,6 +194,32 @@
     @push('scripts')
         <script>
             $(document).ready(function () {
+                // Connection Toggle
+                $('#https-toggle').on('change', function() {
+                    const value = $(this).val();
+                    const $select = $(this);
+                    $select.prop('disabled', true);
+
+                    $.ajax({
+                        url: "{{ route('admin.settings.https.update') }}",
+                        method: 'POST',
+                        data: {
+                            _token: "{{ csrf_token() }}",
+                            force_https: value
+                        },
+                        success: function(response) {
+                            if (response.success) {
+                                // Reload to apply changes (forcing redirect if needed)
+                                window.location.reload();
+                            }
+                        },
+                        error: function(xhr) {
+                            alert('Gagal memperbarui pengaturan koneksi.');
+                            $select.prop('disabled', false);
+                        }
+                    });
+                });
+
                 // Check Gateway Status
                 $.ajax({
                     url: "{{ route('admin.gateway.status') }}",

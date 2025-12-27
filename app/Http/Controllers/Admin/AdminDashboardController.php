@@ -21,12 +21,46 @@ class AdminDashboardController extends Controller
         $totalDevices = Device::count();
         $connectedDevices = Device::where('status', 'connected')->count();
 
+        $forceHttps = Setting::getValue('force_https');
+
+        if ($forceHttps === 'true') {
+            $connectionMode = 'Forced';
+            $connectionType = 'HTTPS';
+        } elseif ($forceHttps === 'false') {
+            $connectionMode = 'Forced';
+            $connectionType = 'HTTP';
+        } else {
+            $connectionMode = env('APP_ENV') === 'local' ? 'Local' : 'Production';
+            $connectionType = env('APP_ENV') === 'local' ? 'HTTP' : 'HTTPS';
+        }
+
         return view('admin.dashboard', compact(
             'totalClients',
             'activeClients',
             'totalDevices',
-            'connectedDevices'
+            'connectedDevices',
+            'connectionMode',
+            'connectionType',
+            'forceHttps'
         ));
+    }
+
+    /**
+     * Update HTTPS setting (AJAX)
+     */
+    public function updateHttpsSetting(Request $request)
+    {
+        $request->validate([
+            'force_https' => 'required|in:true,false,null'
+        ]);
+
+        $value = $request->force_https === 'null' ? null : $request->force_https;
+        Setting::setValue('force_https', $value);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pengaturan koneksi berhasil diperbarui.'
+        ]);
     }
 
     /**

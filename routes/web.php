@@ -112,6 +112,7 @@ Route::middleware('auth')->group(function () {
             Route::put('/settings', [SystemSettingsController::class, 'update'])->name('settings.update');
             Route::post('/settings/storage-link', [SystemSettingsController::class, 'linkStorage'])->name('settings.storage-link');
             Route::post('/settings/favicon', [SystemSettingsController::class, 'updateFavicon'])->name('settings.favicon');
+            Route::post('/settings/https', [AdminDashboardController::class, 'updateHttpsSetting'])->name('settings.https.update');
 
             // Admin Perangkat Saya (Test Devices)
             Route::get('/devices', [AdminDeviceController::class, 'index'])->name('devices.index');
