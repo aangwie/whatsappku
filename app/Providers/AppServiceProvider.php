@@ -24,17 +24,10 @@ class AppServiceProvider extends ServiceProvider
 
         $forceHttps = \App\Models\Setting::getValue('force_https');
 
-        if ($forceHttps === 'true') {
+        if ($forceHttps === 'true' || request()->isSecure() || (env('APP_ENV') !== 'local' && $forceHttps !== 'false')) {
             \Illuminate\Support\Facades\URL::forceScheme('https');
-        } elseif ($forceHttps === 'false') {
-            \Illuminate\Support\Facades\URL::forceScheme('http');
         } else {
-            // Fallback to environment based logic if setting not set
-            if (env('APP_ENV') !== 'local') {
-                \Illuminate\Support\Facades\URL::forceScheme('https');
-            } else {
-                \Illuminate\Support\Facades\URL::forceScheme('http');
-            }
+            \Illuminate\Support\Facades\URL::forceScheme('http');
         }
     }
 }
