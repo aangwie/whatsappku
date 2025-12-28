@@ -72,8 +72,10 @@ class AdminMultimediaMessageController extends Controller
         // Handle File Upload
         $file = $request->file('file');
         $fileName = time() . '_' . $file->getClientOriginalName();
-        $filePath = $file->storeAs('public/media', $fileName);
+        // Store in public disk to ensure it's in storage/app/public/media
+        $filePath = $file->storeAs('media', $fileName, 'public');
         $fileUrl = asset('storage/media/' . $fileName);
+        $absolutePath = storage_path('app/public/media/' . $fileName);
 
         // Gateway URL
         $gatewayUrl = Setting::getValue('gateway_url', env('WHATSAPP_GATEWAY_URL', 'http://localhost:3123'));
@@ -96,6 +98,7 @@ class AdminMultimediaMessageController extends Controller
                             'recipient' => $recipient,
                             'type' => $validated['media_type'],
                             'url' => $fileUrl,
+                            'file_path' => $absolutePath,
                             'caption' => $validated['caption'] ?? '',
                         ]);
 

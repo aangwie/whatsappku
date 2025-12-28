@@ -388,16 +388,17 @@ app.post('/send', async (req, res) => {
  * Send Media Message
  */
 app.post('/send-media', async (req, res) => {
-    const { device_id, sender, recipient, type, url, caption, message } = req.body;
+    const { device_id, sender, recipient, type, url, file_path, caption, message } = req.body;
 
     let finalDeviceId = device_id;
     let finalRecipient = recipient;
     let finalType = type; // image, video, audio
     let finalUrl = url;
+    let finalFilePath = file_path;
     let finalCaption = caption || message || '';
 
-    if (!finalDeviceId || !finalRecipient || !finalType || !finalUrl) {
-        return res.status(400).json({ error: 'Missing required fields (device_id, recipient, type, url)' });
+    if (!finalDeviceId || !finalRecipient || !finalType || (!finalUrl && !finalFilePath)) {
+        return res.status(400).json({ error: 'Missing required fields (device_id, recipient, type, url/file_path)' });
     }
 
     try {
@@ -417,13 +418,24 @@ app.post('/send-media', async (req, res) => {
             formattedRecipient += '@s.whatsapp.net';
         }
 
+        // Determine source: local file or URL
+        let mediaSource = { url: finalUrl };
+        if (finalFilePath && fs.existsSync(finalFilePath)) {
+            console.log(`[Device ${finalDeviceId}] Using local file path: ${finalFilePath}`);
+            mediaSource = fs.readFileSync(finalFilePath);
+        } else if (finalUrl) {
+            console.log(`[Device ${finalDeviceId}] Using URL: ${finalUrl}`);
+        } else {
+            return res.status(400).json({ error: 'Local file path not found and no URL provided.' });
+        }
+
         let mediaContent = {};
         if (finalType === 'image') {
-            mediaContent = { image: { url: finalUrl }, caption: finalCaption };
+            mediaContent = { image: mediaSource, caption: finalCaption };
         } else if (finalType === 'video') {
-            mediaContent = { video: { url: finalUrl }, caption: finalCaption };
+            mediaContent = { video: mediaSource, caption: finalCaption };
         } else if (finalType === 'audio') {
-            mediaContent = { audio: { url: finalUrl }, mimetype: 'audio/mp4', ptt: true };
+            mediaContent = { audio: mediaSource, mimetype: 'audio/mp4', ptt: true };
         } else {
             return res.status(400).json({ error: 'Invalid media type. Supported: image, video, audio' });
         }
