@@ -80,6 +80,8 @@ class AdminMultimediaMessageController extends Controller
         $successCount = 0;
         $failCount = 0;
 
+        $errors = [];
+
         foreach ($recipients as $recipient) {
             try {
                 // Assuming standard sender endpoint /send-media or similar
@@ -106,13 +108,48 @@ class AdminMultimediaMessageController extends Controller
                     ]);
                     $successCount++;
                 } else {
+                    $errorMsg = $response->json('error') ?? $response->body() ?? 'Unknown Gateway Error';
+                    Message::create([
+                        'user_id' => $user->id,
+                        'device_id' => $device->id,
+                        'sender' => $device->phone_number,
+                        'recipient' => $recipient,
+                        'content' => $validated['caption'] . " [{$validated['media_type']}]",
+                        'status' => 'failed',
+                        'error_message' => $errorMsg,
+                        'type' => 'multimedia',
+                    ]);
                     $failCount++;
+                    $errors[] = "$recipient: $errorMsg";
                 }
             } catch (\Exception $e) {
                 $failCount++;
+                $errorMsg = $e->getMessage();
+                Message::create([
+                    'user_id' => $user->id,
+                    'device_id' => $device->id,
+                    'sender' => $device->phone_number,
+                    'recipient' => $recipient,
+                    'content' => $validated['caption'] . " [{$validated['media_type']}]",
+                    'status' => 'failed',
+                    'error_message' => $errorMsg,
+                    'type' => 'multimedia',
+                ]);
+                $errors[] = "$recipient: $errorMsg";
             }
         }
 
-        return back()->with('success', "Pesan sedang diproses. Berhasil: $successCount, Gagal: $failCount");
+        $msg = "Pesan sedang diproses. Berhasil: $successCount, Gagal: $failCount";
+        if (!empty($errors)) {
+            $msg .= ". Error: " . implode(', ', array_slice($errors, 0, 3));
+            if (count($errors) > 3)
+                $msg .= ", ...";
+        }
+
+        if ($failCount > 0) {
+            return back()->with('success', $msg)->with('error_details', $errors);
+        }
+
+        return back()->with('success', $msg);
     }
 }

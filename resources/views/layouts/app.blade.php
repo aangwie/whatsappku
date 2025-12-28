@@ -527,12 +527,36 @@
             <div class="p-4 lg:p-8">
                 @if(session('success'))
                     <div class="mb-6 p-4 rounded-lg bg-primary-600/20 border border-primary-500/30 text-primary-300">
-                        {{ session('success') }}
+                        <div class="flex items-center gap-2 mb-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span class="font-bold">Berhasil</span>
+                        </div>
+                        <p>{{ session('success') }}</p>
+                        @if(session('error_details'))
+                            <div class="mt-3 pt-3 border-t border-primary-500/30">
+                                <p class="text-sm font-semibold mb-1">Detail Gagal:</p>
+                                <ul class="text-xs list-disc list-inside space-y-1 opacity-80">
+                                    @foreach(session('error_details') as $detail)
+                                        <li>{{ $detail }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
                     </div>
                 @endif
 
                 @if($errors->any())
                     <div class="mb-6 p-4 rounded-lg bg-red-600/20 border border-red-500/30 text-red-300">
+                        <div class="flex items-center gap-2 mb-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span class="font-bold">Perhatian</span>
+                        </div>
                         <ul class="list-disc list-inside space-y-1">
                             @foreach($errors->all() as $error)
                                 <li>{{ $error }}</li>
