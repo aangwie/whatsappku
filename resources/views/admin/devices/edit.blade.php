@@ -102,6 +102,34 @@
                 </button>
             </form>
         </div>
+
+        <!-- Device Logs Section -->
+        <div class="glass rounded-xl p-8 mt-8">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="text-xl font-bold text-white">Log Aktivitas</h2>
+                    <p class="text-slate-400 text-sm mt-1">50 aktivitas terbaru dari perangkat ini</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="clearLogs()"
+                        class="px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-400/10 rounded-lg transition-colors border border-red-400/20">
+                        Bersihkan Log
+                    </button>
+                    <button type="button" onclick="loadLogs()"
+                        class="p-2 text-slate-400 hover:text-white transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div id="log_container"
+                class="bg-slate-900/50 rounded-lg p-4 font-mono text-xs overflow-y-auto max-h-[400px] space-y-1 border border-slate-700">
+                <div class="text-slate-500 italic">Memuat log...</div>
+            </div>
+        </div>
     </div>
 @endsection
 @push('scripts')
@@ -111,6 +139,44 @@
             document.getElementById('url_fields').classList.toggle('hidden', type !== 'url');
             document.getElementById('gemini_fields').classList.toggle('hidden', type !== 'gemini');
         }
+
+        // Logs Handling
+        function loadLogs() {
+            const container = document.getElementById('log_container');
+            fetch('{{ route('admin.devices.logs', $device) }}')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.logs && data.logs.length > 0) {
+                        container.innerHTML = data.logs.map(log =>
+                            `<div class="py-1 border-b border-white/5 last:border-0">
+                                    <span class="text-primary-400">${log.split('] ')[0]}]</span>
+                                    <span class="text-slate-300">${log.split('] ').slice(1).join('] ')}</span>
+                                </div>`
+                        ).join('');
+                    } else {
+                        container.innerHTML = '<div class="text-slate-500 italic">Belum ada aktivitas tercatat.</div>';
+                    }
+                })
+                .catch(err => {
+                    container.innerHTML = '<div class="text-red-400">Gagal memuat log.</div>';
+                });
+        }
+
+        function clearLogs() {
+            if (!confirm('Hapus semua log untuk perangkat ini?')) return;
+            fetch('{{ route('admin.devices.clear-logs', $device) }}', {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
+                }
+            })
+                .then(() => loadLogs());
+        }
+
+        // Load logs on mount and every 10 seconds
+        loadLogs();
+        setInterval(loadLogs, 10000);
 
         function testWebhook(url, btn) {
             if (btn.disabled) return;

@@ -9,3 +9,6 @@ Route::middleware(ApiKeyMiddleware::class)->group(function () {
     Route::post('/send', [ApiController::class, 'send']);
     Route::get('/status', [ApiController::class, 'status']);
 });
+
+// Device Logging (Internal/Gateway)
+Route::post('/device/log', [App\Http\Controllers\Api\DeviceLogController::class, 'store']);

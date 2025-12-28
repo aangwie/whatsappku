@@ -52,7 +52,7 @@ try {
         Object.entries(data).forEach(([id, meta]) => {
             // Support legacy format (string) and new format (object)
             if (typeof meta === 'string') {
-                webhooks.set(id, { url: meta, type: 'url', gemini_api_key: null });
+                webhooks.set(id, { url: meta, type: 'url', gemini_api_key: null, app_url: null });
             } else {
                 webhooks.set(id, meta);
             }
@@ -135,6 +135,32 @@ function addLog(deviceId, message) {
     io.to(`device_${deviceId}`).emit('log', formattedLog);
 
     console.log(`[Device ${deviceId}] ${message}`);
+    sendToAppLog(deviceId, message);
+}
+
+/**
+ * Send log to Laravel database
+ */
+async function sendToAppLog(deviceId, message, type = 'info') {
+    const meta = webhooks.get(String(deviceId));
+    if (meta && meta.app_url) {
+        try {
+            // Avoid infinite loops if logging the log call
+            if (message.includes('/device/log')) return;
+
+            fetch(`${meta.app_url}/api/device/log`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    device_id: deviceId,
+                    message: message,
+                    type: type
+                })
+            }).catch(() => { }); // Fire and forget to avoid slowing down socket
+        } catch (e) {
+            // Silently fail to avoid loops
+        }
+    }
 }
 
 import dns from 'dns';
@@ -616,7 +642,7 @@ io.on('connection', (socket) => {
  * Set Webhook metadata for a device
  */
 app.post('/set-webhook', (req, res) => {
-    const { device_id, webhook_url, webhook_type, gemini_api_key } = req.body;
+    const { device_id, webhook_url, webhook_type, gemini_api_key, app_url } = req.body;
 
     if (!device_id) {
         return res.status(400).json({ error: 'Missing device_id' });
@@ -630,7 +656,8 @@ app.post('/set-webhook', (req, res) => {
         webhooks.set(String(device_id), {
             url: webhook_url || null,
             type: type,
-            gemini_api_key: gemini_api_key || null
+            gemini_api_key: gemini_api_key || null,
+            app_url: app_url || null
         });
     }
 

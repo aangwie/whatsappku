@@ -60,6 +60,7 @@ class DeviceController extends Controller
                 'webhook_url' => $device->webhook_url,
                 'webhook_type' => $device->webhook_type,
                 'gemini_api_key' => $device->gemini_api_key,
+                'app_url' => url('/'),
             ]);
         } catch (\Exception $e) {
             // Log or ignore if gateway offline
@@ -107,6 +108,7 @@ class DeviceController extends Controller
                 'webhook_url' => $device->webhook_url,
                 'webhook_type' => $device->webhook_type,
                 'gemini_api_key' => $device->gemini_api_key,
+                'app_url' => url('/'),
             ]);
         } catch (\Exception $e) {
             // Log or ignore
@@ -211,17 +213,17 @@ class DeviceController extends Controller
      */
     public function getLogs(Device $device)
     {
-        if ($device->user_id != auth()->id()) {
-            return response()->json(['logs' => ['Unauthorized']], 403);
-        }
+        $logs = $device->logs()->orderBy('created_at', 'desc')->limit(50)->get();
+        return response()->json(['logs' => $logs->map(fn($l) => "[{$l->created_at->format('H:i:s')}] {$l->message}")]);
+    }
 
-        try {
-            $gatewayUrl = Setting::getValue('gateway_url', env('WHATSAPP_GATEWAY_URL', 'http://localhost:3123'));
-            $response = Http::timeout(5)->get("{$gatewayUrl}/logs/{$device->id}");
-            return response()->json($response->json());
-        } catch (\Exception $e) {
-            return response()->json(['logs' => ['Gateway logs not available']]);
-        }
+    /**
+     * Clear device logs
+     */
+    public function clearLogs(Device $device)
+    {
+        $device->logs()->delete();
+        return response()->json(['success' => true]);
     }
     /**
      * Test device webhook

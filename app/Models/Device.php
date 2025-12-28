@@ -68,4 +68,9 @@ class Device extends Model
     {
         return $this->status === 'disconnected';
     }
+
+    public function logs()
+    {
+        return $this->hasMany(DeviceLog::class);
+    }
 }
