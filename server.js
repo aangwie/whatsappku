@@ -47,7 +47,14 @@ const WEBHOOKS_FILE = path.join(SESSIONS_DIR, 'webhooks.json');
 try {
     if (fs.existsSync(WEBHOOKS_FILE)) {
         const data = JSON.parse(fs.readFileSync(WEBHOOKS_FILE, 'utf-8'));
-        Object.entries(data).forEach(([id, url]) => webhooks.set(id, url));
+        Object.entries(data).forEach(([id, meta]) => {
+            // Support legacy format (string) and new format (object)
+            if (typeof meta === 'string') {
+                webhooks.set(id, { url: meta, type: 'url', gemini_api_key: null });
+            } else {
+                webhooks.set(id, meta);
+            }
+        });
         console.log('Loaded webhooks from file:', webhooks.size);
     }
 } catch (err) {
@@ -64,8 +71,10 @@ function saveWebhooks() {
 }
 
 async function triggerWebhook(deviceId, type, data) {
-    const url = webhooks.get(String(deviceId));
-    if (!url) return;
+    const meta = webhooks.get(String(deviceId));
+    if (!meta || meta.type !== 'url' || !meta.url) return;
+
+    const url = meta.url;
 
     try {
         console.log(`[Device ${deviceId}] Triggering webhook (${type}): ${url}`);
@@ -272,8 +281,19 @@ async function getOrCreateSession(deviceId) {
             if (m.type === 'notify') {
                 for (const msg of m.messages) {
                     if (!msg.key.fromMe) {
-                        console.log(`[Device ${deviceId}] Incoming message from ${msg.key.remoteJid}`);
-                        triggerWebhook(deviceId, 'message', msg);
+                        const messageText = msg.message?.conversation ||
+                            msg.message?.extendedTextMessage?.text ||
+                            msg.message?.imageMessage?.caption ||
+                            '';
+
+                        console.log(`[Device ${deviceId}] Incoming message from ${msg.key.remoteJid}: ${messageText}`);
+
+                        const meta = webhooks.get(String(deviceId));
+                        if (meta && meta.type === 'gemini' && meta.gemini_api_key && messageText) {
+                            handleGeminiReply(deviceId, sock, msg.key.remoteJid, messageText, meta.gemini_api_key);
+                        } else {
+                            triggerWebhook(deviceId, 'message', msg);
+                        }
                     }
                 }
             }
@@ -582,33 +602,82 @@ io.on('connection', (socket) => {
 });
 
 /**
- * Set Webhook URL for a device
+ * Set Webhook metadata for a device
  */
 app.post('/set-webhook', (req, res) => {
-    const { device_id, webhook_url } = req.body;
+    const { device_id, webhook_url, webhook_type, gemini_api_key } = req.body;
 
     if (!device_id) {
         return res.status(400).json({ error: 'Missing device_id' });
     }
 
-    if (webhook_url) {
-        webhooks.set(String(device_id), webhook_url);
-    } else {
+    const type = webhook_type || 'url';
+
+    if (type === 'none') {
         webhooks.delete(String(device_id));
+    } else {
+        webhooks.set(String(device_id), {
+            url: webhook_url || null,
+            type: type,
+            gemini_api_key: gemini_api_key || null
+        });
     }
 
     saveWebhooks();
-    console.log(`[Device ${device_id}] Webhook updated: ${webhook_url || 'Cleared'}`);
+    console.log(`[Device ${device_id}] Webhook updated: Type=${type}`);
 
     res.json({ success: true, message: 'Webhook updated successfully' });
 });
+
+async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
+    try {
+        addLog(deviceId, `Generating Gemini reply for ${remoteJid}...`);
+
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                contents: [{
+                    parts: [{ text: text }]
+                }]
+            })
+        });
+
+        const result = await response.json();
+        const replyText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+        if (replyText) {
+            await sock.sendMessage(remoteJid, { text: replyText });
+            addLog(deviceId, `Sent Gemini reply to ${remoteJid}`);
+        } else {
+            console.error('[Gemini] Empty response:', JSON.stringify(result));
+            addLog(deviceId, 'Gemini returned an empty response');
+        }
+    } catch (err) {
+        console.error('[Gemini] Error:', err.message);
+        addLog(deviceId, `Gemini Error: ${err.message}`);
+    }
+}
 
 /**
  * Test Webhook for a device
  */
 app.post('/test-webhook', async (req, res) => {
-    const { device_id, webhook_url } = req.body;
-    const url = webhook_url || webhooks.get(String(device_id));
+    const { device_id, webhook_url, webhook_type, gemini_api_key } = req.body;
+    const meta = webhooks.get(String(device_id)) || {};
+    const type = webhook_type || meta.type || 'url';
+    const url = webhook_url || meta.url;
+    const apiKey = gemini_api_key || meta.gemini_api_key;
+
+    if (type === 'gemini') {
+        if (!apiKey) return res.status(400).json({ error: 'Gemini API Key is required' });
+        try {
+            await handleGeminiReply(device_id || 'test', null, 'test@s.whatsapp.net', 'Hello, this is a test message', apiKey);
+            return res.json({ success: true, message: 'Gemini test triggered (check terminal/logs)' });
+        } catch (err) {
+            return res.status(500).json({ error: 'Gemini test failed: ' + err.message });
+        }
+    }
 
     if (!url) {
         return res.status(400).json({ error: 'No webhook URL configured or provided' });

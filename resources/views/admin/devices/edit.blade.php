@@ -32,9 +32,22 @@
                 </div>
 
                 <div>
+                    <label for="webhook_type" class="block text-sm font-medium text-slate-300 mb-2">Tipe Webhook</label>
+                    <select id="webhook_type" name="webhook_type"
+                        class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                        onchange="toggleWebhookFields()">
+                        <option value="none" {{ old('webhook_type', $device->webhook_type) == 'none' ? 'selected' : '' }}>
+                            Nonaktif</option>
+                        <option value="url" {{ old('webhook_type', $device->webhook_type) == 'url' ? 'selected' : '' }}>
+                            Webhook URL (Push)</option>
+                        <option value="gemini" {{ old('webhook_type', $device->webhook_type) == 'gemini' ? 'selected' : '' }}>
+                            Gemini AI (Auto-Reply)</option>
+                    </select>
+                </div>
+
+                <div id="url_fields" class="{{ old('webhook_type', $device->webhook_type) == 'url' ? '' : 'hidden' }}">
                     <div class="flex items-center justify-between mb-2">
-                        <label for="webhook_url" class="block text-sm font-medium text-slate-300">Webhook URL
-                            (Opsional)</label>
+                        <label for="webhook_url" class="block text-sm font-medium text-slate-300">Webhook URL</label>
                         @if ($device->webhook_url)
                             <button type="button"
                                 onclick="testWebhook('{{ route('admin.devices.test-webhook', $device) }}', this)"
@@ -57,6 +70,32 @@
                     @enderror
                 </div>
 
+                <div id="gemini_fields"
+                    class="{{ old('webhook_type', $device->webhook_type) == 'gemini' ? '' : 'hidden' }}">
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="gemini_api_key" class="block text-sm font-medium text-slate-300">Gemini API Key</label>
+                        @if ($device->gemini_api_key)
+                            <button type="button"
+                                onclick="testWebhook('{{ route('admin.devices.test-webhook', $device) }}', this)"
+                                class="text-xs text-blue-400 hover:text-blue-300 transition-colors flex items-center gap-1">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                                </svg>
+                                Test Gemini
+                            </button>
+                        @endif
+                    </div>
+                    <input type="password" id="gemini_api_key" name="gemini_api_key"
+                        value="{{ old('gemini_api_key', $device->gemini_api_key) }}"
+                        class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                        placeholder="Enter your Gemini API Key">
+                    <p class="mt-1 text-sm text-slate-500">Gunakan API Key dari Google AI Studio untuk auto-reply</p>
+                    @error('gemini_api_key')
+                        <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
+
                 <button type="submit"
                     class="w-full py-3 px-4 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium transition-colors">
                     Simpan Perubahan
@@ -67,6 +106,12 @@
 @endsection
 @push('scripts')
     <script>
+        function toggleWebhookFields() {
+            const type = document.getElementById('webhook_type').value;
+            document.getElementById('url_fields').classList.toggle('hidden', type !== 'url');
+            document.getElementById('gemini_fields').classList.toggle('hidden', type !== 'gemini');
+        }
+
         function testWebhook(url, btn) {
             if (btn.disabled) return;
 

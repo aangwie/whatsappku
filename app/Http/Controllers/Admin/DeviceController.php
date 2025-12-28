@@ -58,6 +58,8 @@ class DeviceController extends Controller
             Http::timeout(5)->post("{$gatewayUrl}/set-webhook", [
                 'device_id' => $device->id,
                 'webhook_url' => $device->webhook_url,
+                'webhook_type' => $device->webhook_type,
+                'gemini_api_key' => $device->gemini_api_key,
             ]);
         } catch (\Exception $e) {
             // Log or ignore if gateway offline
@@ -103,6 +105,8 @@ class DeviceController extends Controller
             Http::timeout(5)->post("{$gatewayUrl}/set-webhook", [
                 'device_id' => $device->id,
                 'webhook_url' => $device->webhook_url,
+                'webhook_type' => $device->webhook_type,
+                'gemini_api_key' => $device->gemini_api_key,
             ]);
         } catch (\Exception $e) {
             // Log or ignore

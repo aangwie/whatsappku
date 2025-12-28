@@ -32,13 +32,36 @@
                 </div>
 
                 <div>
-                    <label for="webhook_url" class="block text-sm font-medium text-slate-300 mb-2">Webhook URL
-                        (Opsional)</label>
+                    <label for="webhook_type" class="block text-sm font-medium text-slate-300 mb-2">Tipe Webhook</label>
+                    <select id="webhook_type" name="webhook_type"
+                        class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                        onchange="toggleWebhookFields()">
+                        <option value="none" {{ old('webhook_type') == 'none' ? 'selected' : '' }}>Nonaktif</option>
+                        <option value="url" {{ old('webhook_type', 'url') == 'url' ? 'selected' : '' }}>Webhook URL (Push)
+                        </option>
+                        <option value="gemini" {{ old('webhook_type') == 'gemini' ? 'selected' : '' }}>Gemini AI (Auto-Reply)
+                        </option>
+                    </select>
+                </div>
+
+                <div id="url_fields" class="{{ old('webhook_type', 'url') == 'url' ? '' : 'hidden' }}">
+                    <label for="webhook_url" class="block text-sm font-medium text-slate-300 mb-2">Webhook URL</label>
                     <input type="url" id="webhook_url" name="webhook_url" value="{{ old('webhook_url') }}"
                         class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
                         placeholder="https://your-website.com/webhook">
                     <p class="mt-1 text-sm text-slate-500">URL untuk menerima notifikasi pesan masuk secara realtime</p>
                     @error('webhook_url')
+                        <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div id="gemini_fields" class="{{ old('webhook_type') == 'gemini' ? '' : 'hidden' }}">
+                    <label for="gemini_api_key" class="block text-sm font-medium text-slate-300 mb-2">Gemini API Key</label>
+                    <input type="password" id="gemini_api_key" name="gemini_api_key" value="{{ old('gemini_api_key') }}"
+                        class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                        placeholder="Enter your Gemini API Key">
+                    <p class="mt-1 text-sm text-slate-500">Gunakan API Key dari Google AI Studio untuk auto-reply</p>
+                    @error('gemini_api_key')
                         <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
                     @enderror
                 </div>
