@@ -208,14 +208,37 @@
                             </svg>
                             UserMan
                         </a>
-                        <a href="{{ route('admin.messages.index') }}"
-                            class="flex items-center gap-3 px-4 py-3 rounded-lg transition-all {{ request()->routeIs('admin.messages.*') ? 'bg-primary-600 text-white glow-green' : 'hover:bg-slate-700/50 text-slate-300' }}">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                            </svg>
-                            Pesan
-                        </a>
+                        <!-- Message Management -->
+                        <div x-data="{ open: {{ (request()->routeIs('admin.messages.*')) ? 'true' : 'false' }} }">
+                            <button @click="open = !open"
+                                class="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-lg transition-all hover:bg-slate-700/50 text-slate-300 group">
+                                <div class="flex items-center gap-3">
+                                    <svg class="w-5 h-5 text-slate-400 group-hover:text-white transition-colors" fill="none"
+                                        stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                                    </svg>
+                                    <span class="group-hover:text-white transition-colors">Pesan</span>
+                                </div>
+                                <svg class="w-4 h-4 transition-transform duration-200" :class="open ? 'rotate-180' : ''"
+                                    fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div x-show="open" x-transition:enter="transition ease-out duration-100"
+                                x-transition:enter-start="opacity-0 -translate-y-2"
+                                x-transition:enter-end="opacity-100 translate-y-0" class="pl-12 space-y-1 mt-1">
+                                <a href="{{ route('admin.messages.index') }}"
+                                    class="block py-2 text-sm transition-all {{ request()->routeIs('admin.messages.index') ? 'text-primary-400 font-medium' : 'text-slate-400 hover:text-white' }}">
+                                    Pesan Teks
+                                </a>
+                                <a href="{{ route('admin.messages.multimedia.index') }}"
+                                    class="block py-2 text-sm transition-all {{ request()->routeIs('admin.messages.multimedia.*') ? 'text-primary-400 font-medium' : 'text-slate-400 hover:text-white' }}">
+                                    Pesan Multimedia
+                                </a>
+                            </div>
+                        </div>
 
                         <!-- Pricing/Packages -->
                         <a href="{{ route('admin.packages.index') }}"
@@ -368,14 +391,37 @@
                             </svg>
                             Perangkat
                         </a>
-                        <a href="{{ route('client.messages.index') }}"
-                            class="flex items-center gap-3 px-4 py-3 rounded-lg transition-all {{ request()->routeIs('client.messages.*') ? 'bg-primary-600 text-white glow-green' : 'hover:bg-slate-700/50 text-slate-300' }}">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                            </svg>
-                            Pesan
-                        </a>
+                        <!-- Message Management -->
+                        <div x-data="{ open: {{ (request()->routeIs('client.messages.*')) ? 'true' : 'false' }} }">
+                            <button @click="open = !open"
+                                class="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-lg transition-all hover:bg-slate-700/50 text-slate-300 group">
+                                <div class="flex items-center gap-3">
+                                    <svg class="w-5 h-5 text-slate-400 group-hover:text-white transition-colors" fill="none"
+                                        stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                                    </svg>
+                                    <span class="group-hover:text-white transition-colors">Pesan</span>
+                                </div>
+                                <svg class="w-4 h-4 transition-transform duration-200" :class="open ? 'rotate-180' : ''"
+                                    fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div x-show="open" x-transition:enter="transition ease-out duration-100"
+                                x-transition:enter-start="opacity-0 -translate-y-2"
+                                x-transition:enter-end="opacity-100 translate-y-0" class="pl-12 space-y-1 mt-1">
+                                <a href="{{ route('client.messages.index') }}"
+                                    class="block py-2 text-sm transition-all {{ request()->routeIs('client.messages.index') ? 'text-primary-400 font-medium' : 'text-slate-400 hover:text-white' }}">
+                                    Pesan Teks
+                                </a>
+                                <a href="{{ route('client.messages.multimedia.index') }}"
+                                    class="block py-2 text-sm transition-all {{ request()->routeIs('client.messages.multimedia.*') ? 'text-primary-400 font-medium' : 'text-slate-400 hover:text-white' }}">
+                                    Pesan Multimedia
+                                </a>
+                            </div>
+                        </div>
 
                         <!-- Pricing/Packages -->
                         <a href="{{ route('client.packages.index') }}"

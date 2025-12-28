@@ -18,6 +18,8 @@ use App\Http\Controllers\Client\ClientOrderController;
 use App\Http\Controllers\Admin\AdminOrderController;
 use App\Http\Controllers\Client\DeviceController;
 use App\Http\Controllers\Client\ClientMessageController;
+use App\Http\Controllers\Admin\AdminMultimediaMessageController;
+use App\Http\Controllers\Client\ClientMultimediaMessageController;
 use App\Http\Controllers\Client\SettingsController;
 use App\Http\Controllers\ContactGroupController;
 use App\Http\Controllers\ContactController;
@@ -95,6 +97,10 @@ Route::middleware('auth')->group(function () {
             Route::post('/messages/send', [AdminMessageController::class, 'send'])->name('messages.send');
             Route::delete('/messages/delete-all', [AdminMessageController::class, 'deleteAll'])->name('messages.delete-all');
 
+            // Multimedia Messages
+            Route::get('/messages/multimedia', [AdminMultimediaMessageController::class, 'index'])->name('messages.multimedia.index');
+            Route::post('/messages/multimedia', [AdminMultimediaMessageController::class, 'send'])->name('messages.multimedia.send');
+
             // SMTP Settings
             Route::get('/smtp', [SmtpController::class, 'index'])->name('smtp.index');
             Route::put('/smtp', [SmtpController::class, 'update'])->name('smtp.update');
@@ -167,6 +173,10 @@ Route::middleware('auth')->group(function () {
             Route::get('/messages', [ClientMessageController::class, 'index'])->name('messages.index');
             Route::post('/messages/send', [ClientMessageController::class, 'send'])->name('messages.send');
             Route::delete('/messages/delete-all', [ClientMessageController::class, 'deleteAll'])->name('messages.delete-all');
+
+            // Multimedia Messages
+            Route::get('/messages/multimedia', [ClientMultimediaMessageController::class, 'index'])->name('messages.multimedia.index');
+            Route::post('/messages/multimedia', [ClientMultimediaMessageController::class, 'send'])->name('messages.multimedia.send');
 
             // Settings
             Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
