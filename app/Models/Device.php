@@ -15,6 +15,8 @@ class Device extends Model
         'phone_number',
         'status',
         'webhook_url',
+        'webhook_type',
+        'gemini_api_key',
         'session_data',
         'last_connected_at',
     ];
