@@ -228,8 +228,16 @@ class DeviceController extends Controller
      */
     public function testWebhook(Device $device)
     {
-        if (!$device->webhook_url) {
+        if ($device->webhook_type === 'none') {
+            return response()->json(['error' => 'Webhook is disabled'], 400);
+        }
+
+        if ($device->webhook_type === 'url' && !$device->webhook_url) {
             return response()->json(['error' => 'Webhook URL not configured'], 400);
+        }
+
+        if ($device->webhook_type === 'gemini' && !$device->gemini_api_key) {
+            return response()->json(['error' => 'Gemini API Key not configured'], 400);
         }
 
         try {
@@ -237,6 +245,8 @@ class DeviceController extends Controller
             $response = Http::timeout(10)->post("{$gatewayUrl}/test-webhook", [
                 'device_id' => $device->id,
                 'webhook_url' => $device->webhook_url,
+                'webhook_type' => $device->webhook_type,
+                'gemini_api_key' => $device->gemini_api_key,
             ]);
 
             return response()->json($response->json(), $response->status());
