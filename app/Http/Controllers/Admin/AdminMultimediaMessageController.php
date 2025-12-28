@@ -90,13 +90,13 @@ class AdminMultimediaMessageController extends Controller
                 $response = Http::withHeaders([
                     'Content-Type' => 'application/json',
                     'Accept' => 'application/json',
-                ])->timeout(60)->post("{$gatewayUrl}/send-media", [
+                ])->timeout(60)->post("{$gatewayUrl}/send", [
                             'device_id' => (string) $device->id,
                             'sender' => $device->phone_number,
                             'recipient' => $recipient,
                             'type' => $validated['media_type'],
                             'url' => $fileUrl,
-                            'caption' => $validated['caption'] ?? '',
+                            'message' => $validated['caption'] ?? '',
                         ]);
 
                 if ($response->successful()) {
