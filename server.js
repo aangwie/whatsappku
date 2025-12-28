@@ -385,6 +385,65 @@ app.post('/send', async (req, res) => {
 });
 
 /**
+ * Send Media Message
+ */
+app.post('/send-media', async (req, res) => {
+    const { device_id, sender, recipient, type, url, caption, message } = req.body;
+
+    let finalDeviceId = device_id;
+    let finalRecipient = recipient;
+    let finalType = type; // image, video, audio
+    let finalUrl = url;
+    let finalCaption = caption || message || '';
+
+    if (!finalDeviceId || !finalRecipient || !finalType || !finalUrl) {
+        return res.status(400).json({ error: 'Missing required fields (device_id, recipient, type, url)' });
+    }
+
+    try {
+        let sock = sessions.get(String(finalDeviceId));
+
+        if (!sock) {
+            if (fs.existsSync(path.join(SESSIONS_DIR, `device_${finalDeviceId}`))) {
+                sock = await getOrCreateSession(String(finalDeviceId));
+                await delay(2000);
+            } else {
+                return res.status(400).json({ error: `Device ${finalDeviceId} not connected or session not found.` });
+            }
+        }
+
+        let formattedRecipient = finalRecipient.replace(/[^0-9]/g, '');
+        if (!formattedRecipient.endsWith('@s.whatsapp.net') && !formattedRecipient.endsWith('@g.us')) {
+            formattedRecipient += '@s.whatsapp.net';
+        }
+
+        let mediaContent = {};
+        if (finalType === 'image') {
+            mediaContent = { image: { url: finalUrl }, caption: finalCaption };
+        } else if (finalType === 'video') {
+            mediaContent = { video: { url: finalUrl }, caption: finalCaption };
+        } else if (finalType === 'audio') {
+            mediaContent = { audio: { url: finalUrl }, mimetype: 'audio/mp4', ptt: true };
+        } else {
+            return res.status(400).json({ error: 'Invalid media type. Supported: image, video, audio' });
+        }
+
+        const sentMsg = await sock.sendMessage(formattedRecipient, mediaContent);
+
+        console.log(`[Device ${finalDeviceId}] Sent ${finalType} to ${formattedRecipient}`);
+
+        res.json({
+            success: true,
+            messageId: sentMsg.key.id
+        });
+
+    } catch (error) {
+        console.error(`[Device ${finalDeviceId}] Send Media Error:`, error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+/**
  * Disconnect
  */
 app.post('/disconnect/:deviceId', async (req, res) => {
