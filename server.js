@@ -636,7 +636,10 @@ async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
             throw new Error('Global fetch is not available in this Node version. Please upgrade to Node 18+');
         }
 
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+        console.log(`[Gemini] Calling API: v1beta (gemini-2.5-flash)`);
+
+        const response = await fetch(geminiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
