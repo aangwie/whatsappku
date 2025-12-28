@@ -75,7 +75,7 @@ class ClientMessageController extends Controller
 
         foreach ($recipients as $recipient) {
             try {
-                $response = Http::timeout(30)->post("{$gatewayUrl}/send", [
+                $response = Http::asForm()->timeout(30)->post("{$gatewayUrl}/send", [
                     'device_id' => $device->id,
                     'sender' => $device->phone_number,
                     'recipient' => $recipient,
