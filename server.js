@@ -283,13 +283,25 @@ async function getOrCreateSession(deviceId) {
                         const messageText = msg.message?.conversation ||
                             msg.message?.extendedTextMessage?.text ||
                             msg.message?.imageMessage?.caption ||
+                            msg.message?.videoMessage?.caption ||
+                            msg.message?.templateButtonReplyMessage?.selectedId ||
+                            msg.message?.buttonsResponseMessage?.selectedButtonId ||
+                            msg.message?.listResponseMessage?.singleSelectReply?.selectedRowId ||
                             '';
 
-                        console.log(`[Device ${deviceId}] Incoming message from ${msg.key.remoteJid}: ${messageText}`);
+                        const remoteJid = msg.key.remoteJid;
+                        console.log(`[Device ${deviceId}] Incoming from ${remoteJid}: ${messageText || '[Empty/Media]'}`);
 
                         const meta = webhooks.get(String(deviceId));
-                        if (meta && meta.type === 'gemini' && meta.gemini_api_key && messageText) {
-                            handleGeminiReply(deviceId, sock, msg.key.remoteJid, messageText, meta.gemini_api_key);
+
+                        if (meta && meta.type === 'gemini') {
+                            if (meta.gemini_api_key && messageText) {
+                                addLog(deviceId, `Gemini Auto-Reply triggered for ${remoteJid}`);
+                                handleGeminiReply(deviceId, sock, remoteJid, messageText, meta.gemini_api_key);
+                            } else {
+                                if (!meta.gemini_api_key) addLog(deviceId, "Gemini failed: API Key missing");
+                                if (!messageText) console.log(`[Device ${deviceId}] Gemini skipped: Empty message text`);
+                            }
                         } else {
                             triggerWebhook(deviceId, 'message', msg);
                         }
@@ -639,14 +651,20 @@ async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
         const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
         console.log(`[Gemini] Calling API: v1beta (gemini-2.5-flash)`);
 
+        // Align with reference: add role and system prompt context
+        const payload = {
+            contents: [{
+                role: "user",
+                parts: [{
+                    text: "Kamu adalah asisten WhatsApp yang profesional, ringkas, dan membantu. Gunakan teks polos (tanpa markdown).\n\nPertanyaan:\n" + text
+                }]
+            }]
+        };
+
         const response = await fetch(geminiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                contents: [{
-                    parts: [{ text: text }]
-                }]
-            })
+            body: JSON.stringify(payload)
         });
 
         if (!response.ok) {
