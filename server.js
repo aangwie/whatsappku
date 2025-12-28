@@ -41,6 +41,8 @@ const initializingSessions = new Set(); // Prevent duplicate inits
 const phoneToDevice = new Map(); // Map phone number to deviceId
 const webhooks = new Map(); // Store webhook URLs per device
 
+// Base session directory
+const SESSIONS_DIR = path.join(__dirname, '.baileys_auth');
 const WEBHOOKS_FILE = path.join(SESSIONS_DIR, 'webhooks.json');
 
 // Load webhooks from file
@@ -143,9 +145,6 @@ function checkDNS() {
         });
     });
 }
-
-// Base session directory
-const SESSIONS_DIR = path.join(__dirname, '.baileys_auth');
 
 // Ensure sessions directory exists and is writable
 try {
