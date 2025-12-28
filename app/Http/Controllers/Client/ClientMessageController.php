@@ -71,6 +71,8 @@ class ClientMessageController extends Controller
         $successCount = 0;
         $failCount = 0;
 
+        $errors = [];
+
         foreach ($recipients as $recipient) {
             try {
                 $response = Http::timeout(30)->post("{$gatewayUrl}/send", [
@@ -91,7 +93,7 @@ class ClientMessageController extends Controller
                     ]);
                     $successCount++;
                 } else {
-                    $error = $response->json('error') ?? 'Gagal mengirim pesan';
+                    $errorMsg = $response->json('error') ?? $response->body() ?? 'Gagal mengirim pesan';
                     Message::create([
                         'user_id' => $user->id,
                         'device_id' => $device->id,
@@ -99,11 +101,13 @@ class ClientMessageController extends Controller
                         'recipient' => $recipient,
                         'content' => $validated['message'],
                         'status' => 'failed',
-                        'error_message' => $error,
+                        'error_message' => $errorMsg,
                     ]);
                     $failCount++;
+                    $errors[] = "$recipient: $errorMsg";
                 }
             } catch (\Exception $e) {
+                $errorMsg = $e->getMessage();
                 Message::create([
                     'user_id' => $user->id,
                     'device_id' => $device->id,
@@ -111,18 +115,20 @@ class ClientMessageController extends Controller
                     'recipient' => $recipient,
                     'content' => $validated['message'],
                     'status' => 'failed',
-                    'error_message' => $e->getMessage(),
+                    'error_message' => $errorMsg,
                 ]);
                 $failCount++;
+                $errors[] = "$recipient: $errorMsg";
             }
         }
 
-        if ($failCount === 0) {
-            return back()->with('success', "Pesan berhasil dikirim ke {$successCount} penerima!");
-        } else {
-            return back()->with('success', "Pesan terkirim ke {$successCount} penerima, namun gagal ke {$failCount} penerima.")
-                ->withErrors(['message' => "Beberapa pesan gagal dikirim."]);
+        $msg = "Pesan terkirim ke {$successCount} penerima";
+        if ($failCount > 0) {
+            $msg .= ", namun gagal ke {$failCount} penerima.";
+            return back()->with('success', $msg)->with('error_details', $errors);
         }
+
+        return back()->with('success', "Pesan berhasil dikirim ke {$successCount} penerima!");
     }
 
     /**

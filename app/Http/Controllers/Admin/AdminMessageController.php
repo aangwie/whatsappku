@@ -86,6 +86,8 @@ class AdminMessageController extends Controller
         $successCount = 0;
         $failCount = 0;
 
+        $errors = [];
+
         foreach ($recipients as $recipient) {
             try {
                 $response = Http::timeout(30)->post("{$gatewayUrl}/send", [
@@ -106,7 +108,7 @@ class AdminMessageController extends Controller
                     ]);
                     $successCount++;
                 } else {
-                    $error = $response->json('error') ?? 'Failed to send message';
+                    $errorMsg = $response->json('error') ?? $response->body() ?? 'Failed to send message';
                     Message::create([
                         'user_id' => $device->user_id,
                         'device_id' => $device->id,
@@ -114,11 +116,13 @@ class AdminMessageController extends Controller
                         'recipient' => $recipient,
                         'content' => $validated['message'],
                         'status' => 'failed',
-                        'error_message' => $error,
+                        'error_message' => $errorMsg,
                     ]);
                     $failCount++;
+                    $errors[] = "$recipient: $errorMsg";
                 }
             } catch (\Exception $e) {
+                $errorMsg = $e->getMessage();
                 Message::create([
                     'user_id' => $device->user_id,
                     'device_id' => $device->id,
@@ -126,18 +130,20 @@ class AdminMessageController extends Controller
                     'recipient' => $recipient,
                     'content' => $validated['message'],
                     'status' => 'failed',
-                    'error_message' => $e->getMessage(),
+                    'error_message' => $errorMsg,
                 ]);
                 $failCount++;
+                $errors[] = "$recipient: $errorMsg";
             }
         }
 
-        if ($failCount === 0) {
-            return back()->with('success', "Message sent to {$successCount} recipients!");
-        } else {
-            return back()->with('success', "Sent to {$successCount} recipients, failed for {$failCount}.")
-                ->withErrors(['message' => "Some messages failed."]);
+        $msg = "Sent to {$successCount} recipients";
+        if ($failCount > 0) {
+            $msg .= ", failed for {$failCount}.";
+            return back()->with('success', $msg)->with('error_details', $errors);
         }
+
+        return back()->with('success', "Message sent to {$successCount} recipients!");
     }
 
     /**
