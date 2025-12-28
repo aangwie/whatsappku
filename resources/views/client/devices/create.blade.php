@@ -31,6 +31,18 @@
                     @enderror
                 </div>
 
+                <div>
+                    <label for="webhook_url" class="block text-sm font-medium text-slate-300 mb-2">Webhook URL
+                        (Opsional)</label>
+                    <input type="url" id="webhook_url" name="webhook_url" value="{{ old('webhook_url') }}"
+                        class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                        placeholder="https://your-website.com/webhook">
+                    <p class="mt-1 text-sm text-slate-500">URL untuk menerima notifikasi pesan masuk secara realtime</p>
+                    @error('webhook_url')
+                        <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
+
                 <button type="submit"
                     class="w-full py-3 px-4 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium transition-colors">
                     Buat Perangkat

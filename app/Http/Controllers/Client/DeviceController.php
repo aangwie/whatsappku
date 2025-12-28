@@ -51,13 +51,26 @@ class DeviceController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'webhook_url' => 'nullable|url|max:255',
         ]);
 
         $device = Device::create([
             'user_id' => $user->id,
             'name' => $validated['name'],
+            'webhook_url' => $validated['webhook_url'],
             'status' => 'pending',
         ]);
+
+        // Sync with gateway
+        try {
+            $gatewayUrl = Setting::getValue('gateway_url', env('WHATSAPP_GATEWAY_URL', 'http://localhost:3123'));
+            Http::timeout(5)->post("{$gatewayUrl}/set-webhook", [
+                'device_id' => $device->id,
+                'webhook_url' => $device->webhook_url,
+            ]);
+        } catch (\Exception $e) {
+            // Log or ignore
+        }
 
         return redirect()->route('client.devices.connect', $device)
             ->with('success', 'Device created. Please scan the QR code to connect.');
@@ -73,6 +86,49 @@ class DeviceController extends Controller
         }
 
         return view('client.devices.connect', compact('device'));
+    }
+
+    /**
+     * Show edit device form
+     */
+    public function edit(Device $device)
+    {
+        if ($device->user_id != auth()->id()) {
+            abort(403, 'Keamanan: Perangkat ini bukan milik akun Anda.');
+        }
+
+        return view('client.devices.edit', compact('device'));
+    }
+
+    /**
+     * Update device settings
+     */
+    public function update(Request $request, Device $device)
+    {
+        if ($device->user_id != auth()->id()) {
+            abort(403, 'Keamanan: Perangkat ini bukan milik akun Anda.');
+        }
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'webhook_url' => 'nullable|url|max:255',
+        ]);
+
+        $device->update($validated);
+
+        // Sync with gateway
+        try {
+            $gatewayUrl = Setting::getValue('gateway_url', env('WHATSAPP_GATEWAY_URL', 'http://localhost:3123'));
+            Http::timeout(5)->post("{$gatewayUrl}/set-webhook", [
+                'device_id' => $device->id,
+                'webhook_url' => $device->webhook_url,
+            ]);
+        } catch (\Exception $e) {
+            // Log or ignore
+        }
+
+        return redirect()->route('client.devices.index')
+            ->with('success', 'Device updated successfully.');
     }
 
     /**
@@ -196,6 +252,31 @@ class DeviceController extends Controller
             return response()->json($response->json());
         } catch (\Exception $e) {
             return response()->json(['logs' => ['Gateway logs not available']]);
+        }
+    }
+    /**
+     * Test device webhook
+     */
+    public function testWebhook(Device $device)
+    {
+        if ($device->user_id != auth()->id()) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        if (!$device->webhook_url) {
+            return response()->json(['error' => 'Webhook URL not configured'], 400);
+        }
+
+        try {
+            $gatewayUrl = Setting::getValue('gateway_url', env('WHATSAPP_GATEWAY_URL', 'http://localhost:3123'));
+            $response = Http::timeout(10)->post("{$gatewayUrl}/test-webhook", [
+                'device_id' => $device->id,
+                'webhook_url' => $device->webhook_url,
+            ]);
+
+            return response()->json($response->json(), $response->status());
+        } catch (\Exception $e) {
+            return response()->json(['error' => 'Gateway not available: ' . $e->getMessage()], 500);
         }
     }
 }

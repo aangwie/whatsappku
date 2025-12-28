@@ -126,10 +126,13 @@ Route::middleware('auth')->group(function () {
             Route::get('/devices', [AdminDeviceController::class, 'index'])->name('devices.index');
             Route::get('/devices/create', [AdminDeviceController::class, 'create'])->name('devices.create');
             Route::post('/devices', [AdminDeviceController::class, 'store'])->name('devices.store');
+            Route::get('/devices/{device}/edit', [AdminDeviceController::class, 'edit'])->name('devices.edit');
+            Route::put('/devices/{device}', [AdminDeviceController::class, 'update'])->name('devices.update');
             Route::get('/devices/{device}/connect', [AdminDeviceController::class, 'connect'])->name('devices.connect');
             Route::get('/devices/{device}/qr', [AdminDeviceController::class, 'getQrCode'])->name('devices.qr');
             Route::get('/devices/{device}/status', [AdminDeviceController::class, 'checkStatus'])->name('devices.status');
             Route::get('/devices/{device}/logs', [AdminDeviceController::class, 'getLogs'])->name('devices.logs');
+            Route::post('/devices/{device}/test-webhook', [AdminDeviceController::class, 'testWebhook'])->name('devices.test-webhook');
             Route::post('/devices/{device}/disconnect', [AdminDeviceController::class, 'disconnect'])->name('devices.disconnect');
             Route::delete('/devices/{device}', [AdminDeviceController::class, 'destroy'])->name('devices.destroy');
 
@@ -153,10 +156,13 @@ Route::middleware('auth')->group(function () {
             Route::get('/devices', [DeviceController::class, 'index'])->name('devices.index');
             Route::get('/devices/create', [DeviceController::class, 'create'])->name('devices.create');
             Route::post('/devices', [DeviceController::class, 'store'])->name('devices.store');
+            Route::get('/devices/{device}/edit', [DeviceController::class, 'edit'])->name('devices.edit');
+            Route::put('/devices/{device}', [DeviceController::class, 'update'])->name('devices.update');
             Route::get('/devices/{device}/connect', [DeviceController::class, 'connect'])->name('devices.connect');
             Route::get('/devices/{device}/qr', [DeviceController::class, 'getQrCode'])->name('devices.qr');
             Route::get('/devices/{device}/status', [DeviceController::class, 'checkStatus'])->name('devices.status');
             Route::get('/devices/{device}/logs', [DeviceController::class, 'getLogs'])->name('devices.logs');
+            Route::post('/devices/{device}/test-webhook', [DeviceController::class, 'testWebhook'])->name('devices.test-webhook');
             Route::post('/devices/{device}/disconnect', [DeviceController::class, 'disconnect'])->name('devices.disconnect');
             Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])->name('devices.destroy');
 

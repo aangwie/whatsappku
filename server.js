@@ -39,6 +39,76 @@ const qrCodes = new Map();
 const deviceLogs = new Map(); // Store last 50 logs per device
 const initializingSessions = new Set(); // Prevent duplicate inits
 const phoneToDevice = new Map(); // Map phone number to deviceId
+const webhooks = new Map(); // Store webhook URLs per device
+
+const WEBHOOKS_FILE = path.join(SESSIONS_DIR, 'webhooks.json');
+
+// Load webhooks from file
+try {
+    if (fs.existsSync(WEBHOOKS_FILE)) {
+        const data = JSON.parse(fs.readFileSync(WEBHOOKS_FILE, 'utf-8'));
+        Object.entries(data).forEach(([id, url]) => webhooks.set(id, url));
+        console.log('Loaded webhooks from file:', webhooks.size);
+    }
+} catch (err) {
+    console.error('Failed to load webhooks:', err);
+}
+
+function saveWebhooks() {
+    try {
+        const data = Object.fromEntries(webhooks);
+        fs.writeFileSync(WEBHOOKS_FILE, JSON.stringify(data, null, 2));
+    } catch (err) {
+        console.error('Failed to save webhooks:', err);
+    }
+}
+
+async function triggerWebhook(deviceId, type, data) {
+    const url = webhooks.get(String(deviceId));
+    if (!url) return;
+
+    try {
+        console.log(`[Device ${deviceId}] Triggering webhook (${type}): ${url}`);
+
+        // Simplified Payload
+        let payload = {
+            device_id: deviceId,
+            type: type,
+            timestamp: new Date().toISOString()
+        };
+
+        if (type === 'message') {
+            payload.data = {
+                from: data.key.remoteJid,
+                pushName: data.pushName,
+                message: data.message?.conversation ||
+                    data.message?.extendedTextMessage?.text ||
+                    data.message?.imageMessage?.caption ||
+                    '[Media/Other]',
+                isGroup: data.key.remoteJid.endsWith('@g.us'),
+                key: data.key
+            };
+        } else {
+            payload.data = data;
+        }
+
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+            console.error(`[Device ${deviceId}] Webhook failed with status ${response.status}`);
+            addLog(deviceId, `Webhook failed: ${response.status}`);
+        } else {
+            addLog(deviceId, `Webhook delivered successfully (${type})`);
+        }
+    } catch (err) {
+        console.error(`[Device ${deviceId}] Webhook error:`, err.message);
+        addLog(deviceId, `Webhook error: ${err.message}`);
+    }
+}
 
 function addLog(deviceId, message) {
     if (!deviceLogs.has(deviceId)) {
@@ -135,6 +205,14 @@ async function getOrCreateSession(deviceId) {
 
             addLog(deviceId, `Connection state: ${connection || 'updating...'}, QR available: ${!!qr}`);
 
+            // Trigger webhook for status change
+            if (connection) {
+                triggerWebhook(deviceId, 'connection_update', {
+                    status: connection,
+                    qr: !!qr
+                });
+            }
+
             if (qr) {
                 addLog(deviceId, `QR Generated successfully.`);
                 try {
@@ -185,6 +263,18 @@ async function getOrCreateSession(deviceId) {
                         initializingSessions.delete(deviceId);
                         getOrCreateSession(deviceId);
                     }, 5000);
+                }
+            }
+        });
+
+        // Listen for incoming messages
+        sock.ev.on('messages.upsert', async (m) => {
+            if (m.type === 'notify') {
+                for (const msg of m.messages) {
+                    if (!msg.key.fromMe) {
+                        console.log(`[Device ${deviceId}] Incoming message from ${msg.key.remoteJid}`);
+                        triggerWebhook(deviceId, 'message', msg);
+                    }
                 }
             }
         });
@@ -491,7 +581,71 @@ io.on('connection', (socket) => {
     });
 });
 
+/**
+ * Set Webhook URL for a device
+ */
+app.post('/set-webhook', (req, res) => {
+    const { device_id, webhook_url } = req.body;
+
+    if (!device_id) {
+        return res.status(400).json({ error: 'Missing device_id' });
+    }
+
+    if (webhook_url) {
+        webhooks.set(String(device_id), webhook_url);
+    } else {
+        webhooks.delete(String(device_id));
+    }
+
+    saveWebhooks();
+    console.log(`[Device ${device_id}] Webhook updated: ${webhook_url || 'Cleared'}`);
+
+    res.json({ success: true, message: 'Webhook updated successfully' });
+});
+
+/**
+ * Test Webhook for a device
+ */
+app.post('/test-webhook', async (req, res) => {
+    const { device_id, webhook_url } = req.body;
+    const url = webhook_url || webhooks.get(String(device_id));
+
+    if (!url) {
+        return res.status(400).json({ error: 'No webhook URL configured or provided' });
+    }
+
+    try {
+        console.log(`[Device ${device_id || 'Test'}] Testing webhook: ${url}`);
+        const samplePayload = {
+            device_id: device_id || 'test_device',
+            type: 'test',
+            data: {
+                message: 'This is a test notification from WhatsApp Gateway',
+                status: 'success'
+            },
+            timestamp: new Date().toISOString()
+        };
+
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(samplePayload)
+        });
+
+        if (response.ok) {
+            res.json({ success: true, message: 'Test webhook delivered successfully' });
+        } else {
+            res.status(response.status).json({
+                error: `Webhook returned status ${response.status}`,
+                details: await response.text().catch(() => 'No details')
+            });
+        }
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to deliver test webhook: ' + err.message });
+    }
+});
+
 // Start
 server.listen(PORT, () => {
-    console.log(`Baileys Gateway with Socket.io running on port ${PORT}`);
+    console.log(`WhatsApp Gateway running on port ${PORT}`);
 });

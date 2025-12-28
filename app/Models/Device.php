@@ -14,6 +14,7 @@ class Device extends Model
         'name',
         'phone_number',
         'status',
+        'webhook_url',
         'session_data',
         'last_connected_at',
     ];
