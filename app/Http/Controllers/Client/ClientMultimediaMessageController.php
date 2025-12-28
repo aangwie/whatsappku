@@ -85,14 +85,17 @@ class ClientMultimediaMessageController extends Controller
 
         foreach ($recipients as $recipient) {
             try {
-                $response = Http::timeout(60)->post("{$gatewayUrl}/send-media", [
-                    'device_id' => $device->id,
-                    'sender' => $device->phone_number,
-                    'recipient' => $recipient,
-                    'type' => $validated['media_type'],
-                    'url' => $fileUrl,
-                    'caption' => $validated['caption'] ?? '',
-                ]);
+                $response = Http::withHeaders([
+                    'Content-Type' => 'application/json',
+                    'Accept' => 'application/json',
+                ])->timeout(60)->post("{$gatewayUrl}/send-media", [
+                            'device_id' => (string) $device->id,
+                            'sender' => $device->phone_number,
+                            'recipient' => $recipient,
+                            'type' => $validated['media_type'],
+                            'url' => $fileUrl,
+                            'caption' => $validated['caption'] ?? '',
+                        ]);
 
                 if ($response->successful()) {
                     Message::create([
