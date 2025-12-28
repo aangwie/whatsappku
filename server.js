@@ -633,6 +633,10 @@ async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
     try {
         addLog(deviceId, `Generating Gemini reply for ${remoteJid}...`);
 
+        if (typeof fetch === 'undefined') {
+            throw new Error('Global fetch is not available in this Node version. Please upgrade to Node 18+');
+        }
+
         const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -643,19 +647,30 @@ async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
             })
         });
 
+        if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData.error?.message || `Gemini API returned status ${response.status}`);
+        }
+
         const result = await response.json();
         const replyText = result.candidates?.[0]?.content?.parts?.[0]?.text;
 
         if (replyText) {
-            await sock.sendMessage(remoteJid, { text: replyText });
-            addLog(deviceId, `Sent Gemini reply to ${remoteJid}`);
+            if (sock) {
+                await sock.sendMessage(remoteJid, { text: replyText });
+                addLog(deviceId, `Sent Gemini reply to ${remoteJid}`);
+            } else {
+                addLog(deviceId, `Gemini reply generated (Test Mode): ${replyText}`);
+            }
+            return replyText;
         } else {
             console.error('[Gemini] Empty response:', JSON.stringify(result));
-            addLog(deviceId, 'Gemini returned an empty response');
+            throw new Error('Gemini returned an empty response');
         }
     } catch (err) {
         console.error('[Gemini] Error:', err.message);
         addLog(deviceId, `Gemini Error: ${err.message}`);
+        throw err; // Rethrow to let the caller handle it
     }
 }
 
@@ -672,10 +687,17 @@ app.post('/test-webhook', async (req, res) => {
     if (type === 'gemini') {
         if (!apiKey) return res.status(400).json({ error: 'Gemini API Key is required' });
         try {
-            await handleGeminiReply(device_id || 'test', null, 'test@s.whatsapp.net', 'Hello, this is a test message', apiKey);
-            return res.json({ success: true, message: 'Gemini test triggered (check terminal/logs)' });
+            const reply = await handleGeminiReply(device_id || 'test', null, 'test@s.whatsapp.net', 'Hello, this is a test message', apiKey);
+            return res.json({
+                success: true,
+                message: 'Gemini test success!',
+                data: { reply: reply }
+            });
         } catch (err) {
-            return res.status(500).json({ error: 'Gemini test failed: ' + err.message });
+            return res.status(500).json({
+                success: false,
+                error: 'Gemini test failed: ' + err.message
+            });
         }
     }
 
