@@ -377,15 +377,22 @@ async function getOrCreateSession(deviceId) {
 
                         const meta = webhooks.get(String(deviceId));
 
+                        // Debug: Log webhook configuration
+                        console.log(`[Device ${deviceId}] Webhook config:`, JSON.stringify(meta));
+                        addLog(deviceId, `Webhook type: ${meta?.type || 'none'}, Has API Key: ${!!meta?.gemini_api_key}`);
+
                         if (meta && meta.type === 'gemini') {
                             if (meta.gemini_api_key && messageText) {
                                 addLog(deviceId, `Gemini Auto-Reply triggered for ${remoteJid}`);
-                                handleGeminiReply(deviceId, sock, remoteJid, messageText, meta.gemini_api_key);
+                                handleGeminiReply(deviceId, sock, remoteJid, messageText, meta.gemini_api_key)
+                                    .then(() => addLog(deviceId, `Gemini reply sent successfully`))
+                                    .catch(err => addLog(deviceId, `Gemini reply failed: ${err.message}`));
                             } else {
-                                if (!meta.gemini_api_key) addLog(deviceId, "Gemini failed: API Key missing");
-                                if (!messageText) console.log(`[Device ${deviceId}] Gemini skipped: Empty message text`);
+                                if (!meta.gemini_api_key) addLog(deviceId, "Gemini failed: API Key missing in webhook config");
+                                if (!messageText) addLog(deviceId, `Gemini skipped: Empty message text`);
                             }
                         } else {
+                            addLog(deviceId, `Not using Gemini, triggering URL webhook instead`);
                             triggerWebhook(deviceId, 'message', msg);
                         }
                     }
