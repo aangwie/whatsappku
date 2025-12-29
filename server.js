@@ -360,9 +360,16 @@ async function getOrCreateSession(deviceId) {
 
         // Listen for incoming messages
         sock.ev.on('messages.upsert', async (m) => {
+            // EARLY DEBUG: Log immediately when any message event fires
+            console.log(`[Device ${deviceId}] === MESSAGE EVENT RECEIVED ===`);
+            console.log(`[Device ${deviceId}] Message count: ${m.messages?.length}, Type: ${m.type}`);
+            addLog(deviceId, `Message event received: ${m.messages?.length} messages, type: ${m.type}`);
+
             if (m.type === 'notify') {
                 for (const msg of m.messages) {
+                    console.log(`[Device ${deviceId}] Processing message, fromMe: ${msg.key.fromMe}`);
                     if (!msg.key.fromMe) {
+
                         const messageText = msg.message?.conversation ||
                             msg.message?.extendedTextMessage?.text ||
                             msg.message?.imageMessage?.caption ||
