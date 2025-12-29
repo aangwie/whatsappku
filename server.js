@@ -145,12 +145,12 @@ async function triggerWebhook(deviceId, type, data) {
         };
 
         if (type === 'message') {
+            // Text-only payload as requested
             payload.data = {
                 from: data.key.remoteJid,
                 message: data.message?.conversation ||
                     data.message?.extendedTextMessage?.text ||
-                    data.message?.imageMessage?.caption ||
-                    '[Media/Other]'
+                    "[Non-text message skipped]"
             };
         } else {
             payload.data = data;
@@ -728,10 +728,10 @@ async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
     try {
         addLog(deviceId, `Generating Gemini reply for ${remoteJid}...`);
 
-        // Use v1 stable API and gemini-1.5-flash
-        const geminiUrl = `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+        // Use v1beta and gemini-2.0-flash as the latest standard
+        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
         console.log(`[Gemini] Calling API: ${geminiUrl.replace(apiKey, 'REDACTED')}`);
-        addLog(deviceId, `Calling Gemini v1 API for ${remoteJid}...`);
+        addLog(deviceId, `Calling Gemini 2.0 Flash API for ${remoteJid}...`);
 
         // Align with reference: add role and system prompt context
         const payload = {
@@ -740,7 +740,13 @@ async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
                 parts: [{
                     text: "Kamu adalah asisten WhatsApp yang profesional, ringkas, dan membantu. Gunakan teks polos (tanpa markdown).\n\nPertanyaan:\n" + text
                 }]
-            }]
+            }],
+            generationConfig: {
+                temperature: 0.7,
+                topK: 40,
+                topP: 0.95,
+                maxOutputTokens: 1024,
+            }
         };
 
         const response = await httpRequest(geminiUrl, {
