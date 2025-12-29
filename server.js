@@ -803,31 +803,11 @@ async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
 
         let replyText = null;
 
-        // Try using official Google Generative AI SDK first
-        try {
-            fileLog(`[Device ${deviceId}] Using Google Generative AI SDK`);
-            addLog(deviceId, `Using official Gemini SDK...`);
-
-            const genAI = new GoogleGenerativeAI(apiKey);
-            const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
-
-            const prompt = "Kamu adalah asisten WhatsApp yang profesional, ringkas, dan membantu. Gunakan teks polos (tanpa markdown).\n\nPertanyaan:\n" + text;
-
-            const result = await model.generateContent(prompt);
-            replyText = result.response.text();
-
-            if (replyText) {
-                fileLog(`[Device ${deviceId}] SDK success! Reply length: ${replyText.length}`);
-                addLog(deviceId, `Gemini SDK success!`);
-            }
-        } catch (sdkErr) {
-            fileLog(`[Device ${deviceId}] SDK failed: ${sdkErr.message}`);
-            addLog(deviceId, `SDK failed: ${sdkErr.message}. Trying PHP proxy...`);
-
-            // Fallback to PHP proxy if app_url is available
-            if (appUrl) {
+        // Try PHP proxy FIRST (more reliable on shared hosting)
+        if (appUrl) {
+            try {
                 const proxyUrl = `${appUrl.replace(/\/$/, '')}/api/gemini/generate`;
-                fileLog(`[Device ${deviceId}] Trying PHP proxy: ${proxyUrl}`);
+                fileLog(`[Device ${deviceId}] Using PHP proxy: ${proxyUrl}`);
                 addLog(deviceId, `Calling PHP proxy...`);
 
                 const proxyResponse = await httpRequest(proxyUrl, {
@@ -839,11 +819,13 @@ async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
                     }
                 });
 
+                fileLog(`[Device ${deviceId}] PHP proxy response status: ${proxyResponse.status}`);
+
                 if (proxyResponse.ok) {
                     const proxyResult = await proxyResponse.json();
                     if (proxyResult.success && proxyResult.reply) {
                         replyText = proxyResult.reply;
-                        fileLog(`[Device ${deviceId}] PHP proxy success!`);
+                        fileLog(`[Device ${deviceId}] PHP proxy success! Reply length: ${replyText.length}`);
                         addLog(deviceId, `PHP proxy success!`);
                     } else {
                         throw new Error(proxyResult.error || 'PHP proxy returned empty response');
@@ -852,8 +834,33 @@ async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
                     const proxyErr = await proxyResponse.json().catch(() => ({}));
                     throw new Error(proxyErr.error || `PHP proxy returned status ${proxyResponse.status}`);
                 }
-            } else {
-                throw new Error('SDK failed and no app_url configured for PHP proxy fallback');
+            } catch (proxyErr) {
+                fileLog(`[Device ${deviceId}] PHP proxy failed: ${proxyErr.message}`);
+                addLog(deviceId, `PHP proxy failed: ${proxyErr.message}`);
+                // Don't try SDK fallback - it doesn't work on shared hosting
+                throw proxyErr;
+            }
+        } else {
+            // No app_url - try SDK (works on localhost)
+            try {
+                fileLog(`[Device ${deviceId}] No app_url, trying SDK...`);
+                addLog(deviceId, `Using Gemini SDK (no app_url for PHP proxy)...`);
+
+                const genAI = new GoogleGenerativeAI(apiKey);
+                const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+
+                const prompt = "Kamu adalah asisten WhatsApp yang profesional, ringkas, dan membantu. Gunakan teks polos (tanpa markdown).\n\nPertanyaan:\n" + text;
+
+                const result = await model.generateContent(prompt);
+                replyText = result.response.text();
+
+                if (replyText) {
+                    fileLog(`[Device ${deviceId}] SDK success! Reply length: ${replyText.length}`);
+                    addLog(deviceId, `Gemini SDK success!`);
+                }
+            } catch (sdkErr) {
+                fileLog(`[Device ${deviceId}] SDK failed: ${sdkErr.message}`);
+                throw new Error(`No app_url for PHP proxy, SDK failed: ${sdkErr.message}`);
             }
         }
 
