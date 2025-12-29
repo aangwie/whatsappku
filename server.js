@@ -731,13 +731,9 @@ async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
     try {
         addLog(deviceId, `Generating Gemini reply for ${remoteJid}...`);
 
-        if (typeof fetch === 'undefined') {
-            throw new Error('Global fetch is not available in this Node version. Please upgrade to Node 18+');
-        }
-
-        // Use gemini-1.5-flash as it is the standard for fast replies
-        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
-        console.log(`[Gemini] Calling API: v1beta (gemini-1.5-flash)`);
+        // Use v1 stable API and gemini-1.5-flash
+        const geminiUrl = `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+        console.log(`[Gemini] Calling API: v1 (gemini-1.5-flash)`);
 
         // Align with reference: add role and system prompt context
         const payload = {
