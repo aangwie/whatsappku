@@ -46,7 +46,31 @@ const webhooks = new Map(); // Store webhook URLs per device
 // Base session directory
 const SESSIONS_DIR = path.join(__dirname, '.baileys_auth');
 const WEBHOOKS_FILE = path.join(SESSIONS_DIR, 'webhooks.json');
+const DEBUG_LOG_FILE = path.join(__dirname, 'gateway_debug.log');
+
+// Ensure sessions directory exists
+if (!fs.existsSync(SESSIONS_DIR)) {
+    fs.mkdirSync(SESSIONS_DIR, { recursive: true });
+}
+
+// File-based logging for cPanel debugging
+function fileLog(message) {
+    const timestamp = new Date().toISOString();
+    const logLine = `[${timestamp}] ${message}\n`;
+    try {
+        fs.appendFileSync(DEBUG_LOG_FILE, logLine);
+    } catch (e) {
+        // silent fail
+    }
+}
+
+// Log startup
+fileLog('=== GATEWAY STARTING ===');
+fileLog(`Node version: ${process.version}`);
+fileLog(`Working directory: ${__dirname}`);
+
 // Load webhooks from file
+
 try {
     if (fs.existsSync(WEBHOOKS_FILE)) {
         const data = JSON.parse(fs.readFileSync(WEBHOOKS_FILE, 'utf-8'));
@@ -361,12 +385,15 @@ async function getOrCreateSession(deviceId) {
         // Listen for incoming messages
         sock.ev.on('messages.upsert', async (m) => {
             // EARLY DEBUG: Log immediately when any message event fires
+            fileLog(`[Device ${deviceId}] === MESSAGE EVENT RECEIVED ===`);
+            fileLog(`[Device ${deviceId}] Message count: ${m.messages?.length}, Type: ${m.type}`);
             console.log(`[Device ${deviceId}] === MESSAGE EVENT RECEIVED ===`);
             console.log(`[Device ${deviceId}] Message count: ${m.messages?.length}, Type: ${m.type}`);
             addLog(deviceId, `Message event received: ${m.messages?.length} messages, type: ${m.type}`);
 
             if (m.type === 'notify') {
                 for (const msg of m.messages) {
+                    fileLog(`[Device ${deviceId}] Processing message, fromMe: ${msg.key.fromMe}`);
                     console.log(`[Device ${deviceId}] Processing message, fromMe: ${msg.key.fromMe}`);
                     if (!msg.key.fromMe) {
 
