@@ -17,6 +17,8 @@ import { Server } from 'socket.io';
 import http from 'http';
 import https from 'https';
 import { URL } from 'url';
+import { GoogleGenerativeAI } from '@google/generative-ai';
+
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -770,55 +772,37 @@ async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
     const appUrl = meta?.app_url;
 
     try {
+        fileLog(`[Device ${deviceId}] Starting Gemini reply for ${remoteJid}`);
         addLog(deviceId, `Generating Gemini reply for ${remoteJid}...`);
 
         let replyText = null;
 
-        // First try direct Gemini API call
+        // Try using official Google Generative AI SDK first
         try {
-            const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-            console.log(`[Gemini] Calling API directly: ${geminiUrl.replace(apiKey, 'REDACTED')}`);
-            addLog(deviceId, `Trying direct Gemini API call...`);
+            fileLog(`[Device ${deviceId}] Using Google Generative AI SDK`);
+            addLog(deviceId, `Using official Gemini SDK...`);
 
-            const payload = {
-                contents: [{
-                    role: "user",
-                    parts: [{
-                        text: "Kamu adalah asisten WhatsApp yang profesional, ringkas, dan membantu. Gunakan teks polos (tanpa markdown).\n\nPertanyaan:\n" + text
-                    }]
-                }],
-                generationConfig: {
-                    temperature: 0.7,
-                    topK: 40,
-                    topP: 0.95,
-                    maxOutputTokens: 1024,
-                }
-            };
+            const genAI = new GoogleGenerativeAI(apiKey);
+            const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
-            const response = await httpRequest(geminiUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: payload
-            });
+            const prompt = "Kamu adalah asisten WhatsApp yang profesional, ringkas, dan membantu. Gunakan teks polos (tanpa markdown).\n\nPertanyaan:\n" + text;
 
-            if (response.ok) {
-                const result = await response.json();
-                replyText = result.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (replyText) {
-                    addLog(deviceId, `Direct Gemini API success!`);
-                }
-            } else {
-                const errData = await response.json().catch(() => ({}));
-                throw new Error(errData.error?.message || `Status ${response.status}`);
+            const result = await model.generateContent(prompt);
+            replyText = result.response.text();
+
+            if (replyText) {
+                fileLog(`[Device ${deviceId}] SDK success! Reply length: ${replyText.length}`);
+                addLog(deviceId, `Gemini SDK success!`);
             }
-        } catch (directErr) {
-            addLog(deviceId, `Direct Gemini failed: ${directErr.message}. Trying PHP proxy...`);
-            console.log(`[Gemini] Direct call failed, trying PHP proxy...`);
+        } catch (sdkErr) {
+            fileLog(`[Device ${deviceId}] SDK failed: ${sdkErr.message}`);
+            addLog(deviceId, `SDK failed: ${sdkErr.message}. Trying PHP proxy...`);
 
             // Fallback to PHP proxy if app_url is available
             if (appUrl) {
                 const proxyUrl = `${appUrl.replace(/\/$/, '')}/api/gemini/generate`;
-                addLog(deviceId, `Calling PHP proxy at ${proxyUrl}`);
+                fileLog(`[Device ${deviceId}] Trying PHP proxy: ${proxyUrl}`);
+                addLog(deviceId, `Calling PHP proxy...`);
 
                 const proxyResponse = await httpRequest(proxyUrl, {
                     method: 'POST',
@@ -833,6 +817,7 @@ async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
                     const proxyResult = await proxyResponse.json();
                     if (proxyResult.success && proxyResult.reply) {
                         replyText = proxyResult.reply;
+                        fileLog(`[Device ${deviceId}] PHP proxy success!`);
                         addLog(deviceId, `PHP proxy success!`);
                     } else {
                         throw new Error(proxyResult.error || 'PHP proxy returned empty response');
@@ -842,13 +827,14 @@ async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
                     throw new Error(proxyErr.error || `PHP proxy returned status ${proxyResponse.status}`);
                 }
             } else {
-                throw new Error('Direct API failed and no app_url configured for PHP proxy fallback');
+                throw new Error('SDK failed and no app_url configured for PHP proxy fallback');
             }
         }
 
         if (replyText) {
             if (sock) {
                 await sock.sendMessage(remoteJid, { text: replyText });
+                fileLog(`[Device ${deviceId}] Sent reply to ${remoteJid}`);
                 addLog(deviceId, `Sent Gemini reply to ${remoteJid}`);
             } else {
                 addLog(deviceId, `Gemini reply generated (Test Mode): ${replyText}`);
@@ -858,12 +844,13 @@ async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
             throw new Error('No reply text generated');
         }
     } catch (err) {
+        fileLog(`[Device ${deviceId}] Gemini error: ${err.message}`);
         console.error('[Gemini] Error:', err.message);
         addLog(deviceId, `Gemini Error: ${err.message}`);
         throw err;
     }
-
 }
+
 
 /**
  * Test Webhook for a device
