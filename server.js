@@ -44,6 +44,39 @@ const webhooks = new Map(); // Store webhook URLs per device
 // Base session directory
 const SESSIONS_DIR = path.join(__dirname, '.baileys_auth');
 const WEBHOOKS_FILE = path.join(SESSIONS_DIR, 'webhooks.json');
+const DEBUG_LOG_FILE = path.join(SESSIONS_DIR, 'gateway_debug.log');
+
+// Ensure SESSIONS_DIR exists
+if (!fs.existsSync(SESSIONS_DIR)) {
+    fs.mkdirSync(SESSIONS_DIR, { recursive: true });
+}
+
+// Global fetch check/polyfill for older Node versions on shared hosting
+if (typeof fetch === 'undefined') {
+    console.warn('Global fetch not found. Attempting to use node-fetch...');
+    try {
+        const nodeFetch = await import('node-fetch');
+        global.fetch = nodeFetch.default;
+        console.log('node-fetch polyfilled successfully.');
+    } catch (e) {
+        console.error('node-fetch not found. Please install it with "npm install node-fetch" for older Node versions.');
+    }
+}
+
+function writeDebugLog(message) {
+    const timestamp = new Date().toISOString();
+    const logEntry = `[${timestamp}] ${message}\n`;
+    try {
+        fs.appendFileSync(DEBUG_LOG_FILE, logEntry);
+    } catch (e) {
+        console.error('Failed to write to debug log file:', e.message);
+    }
+}
+
+// Initial debug info
+writeDebugLog('--- Gateway Starting ---');
+writeDebugLog(`Node Version: ${process.version}`);
+writeDebugLog(`Directory: ${__dirname}`);
 
 // Load webhooks from file
 try {
@@ -135,6 +168,7 @@ function addLog(deviceId, message) {
     io.to(`device_${deviceId}`).emit('log', formattedLog);
 
     console.log(`[Device ${deviceId}] ${message}`);
+    writeDebugLog(`[Device ${deviceId}] ${message}`);
     sendToAppLog(deviceId, message);
 }
 
@@ -164,14 +198,18 @@ async function sendToAppLog(deviceId, message, type = 'info') {
 
             fetch(url, fetchOptions).then(res => {
                 if (!res.ok) {
-                    console.error(`[Device ${deviceId}] Failed to forward log to App: ${res.status} ${res.statusText}`);
+                    const statusMsg = `[Device ${deviceId}] Failed to forward log to App: ${res.status} ${res.statusText}`;
+                    console.error(statusMsg);
+                    writeDebugLog(statusMsg);
                 }
             }).catch(err => {
                 let errorMsg = err.message;
                 if (err.message.includes('self signed certificate') || err.message.includes('certificate has expired')) {
                     errorMsg += ' (Try using HTTP instead of HTTPS if this is a local loopback on shared hosting)';
                 }
-                console.error(`[Device ${deviceId}] Error forwarding log to App: ${errorMsg}. URL: ${url}`);
+                const failMsg = `[Device ${deviceId}] Error forwarding log to App: ${errorMsg}. URL: ${url}`;
+                console.error(failMsg);
+                writeDebugLog(failMsg);
             });
         } catch (e) {
             // Silently fail to avoid loops
