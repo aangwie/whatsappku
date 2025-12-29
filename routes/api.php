@@ -12,3 +12,6 @@ Route::middleware(ApiKeyMiddleware::class)->group(function () {
 
 // Device Logging (Internal/Gateway)
 Route::post('/device/log', [App\Http\Controllers\Api\DeviceLogController::class, 'store']);
+
+// Gemini Proxy (Internal/Gateway - for shared hosting firewall bypass)
+Route::post('/gemini/generate', [App\Http\Controllers\Api\GeminiController::class, 'generate']);

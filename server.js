@@ -732,44 +732,85 @@ app.post('/set-webhook', (req, res) => {
 });
 
 async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
+    const meta = webhooks.get(String(deviceId));
+    const appUrl = meta?.app_url;
+
     try {
         addLog(deviceId, `Generating Gemini reply for ${remoteJid}...`);
 
-        // Use Gemini 2.5 Flash on v1beta API
-        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-        console.log(`[Gemini] Calling API: ${geminiUrl.replace(apiKey, 'REDACTED')}`);
-        addLog(deviceId, `Calling Gemini 2.5 Flash API...`);
+        let replyText = null;
 
+        // First try direct Gemini API call
+        try {
+            const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+            console.log(`[Gemini] Calling API directly: ${geminiUrl.replace(apiKey, 'REDACTED')}`);
+            addLog(deviceId, `Trying direct Gemini API call...`);
 
-        // Align with reference: add role and system prompt context
-        const payload = {
-            contents: [{
-                role: "user",
-                parts: [{
-                    text: "Kamu adalah asisten WhatsApp yang profesional, ringkas, dan membantu. Gunakan teks polos (tanpa markdown).\n\nPertanyaan:\n" + text
-                }]
-            }],
-            generationConfig: {
-                temperature: 0.7,
-                topK: 40,
-                topP: 0.95,
-                maxOutputTokens: 1024,
+            const payload = {
+                contents: [{
+                    role: "user",
+                    parts: [{
+                        text: "Kamu adalah asisten WhatsApp yang profesional, ringkas, dan membantu. Gunakan teks polos (tanpa markdown).\n\nPertanyaan:\n" + text
+                    }]
+                }],
+                generationConfig: {
+                    temperature: 0.7,
+                    topK: 40,
+                    topP: 0.95,
+                    maxOutputTokens: 1024,
+                }
+            };
+
+            const response = await httpRequest(geminiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: payload
+            });
+
+            if (response.ok) {
+                const result = await response.json();
+                replyText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (replyText) {
+                    addLog(deviceId, `Direct Gemini API success!`);
+                }
+            } else {
+                const errData = await response.json().catch(() => ({}));
+                throw new Error(errData.error?.message || `Status ${response.status}`);
             }
-        };
+        } catch (directErr) {
+            addLog(deviceId, `Direct Gemini failed: ${directErr.message}. Trying PHP proxy...`);
+            console.log(`[Gemini] Direct call failed, trying PHP proxy...`);
 
-        const response = await httpRequest(geminiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: payload
-        });
+            // Fallback to PHP proxy if app_url is available
+            if (appUrl) {
+                const proxyUrl = `${appUrl.replace(/\/$/, '')}/api/gemini/generate`;
+                addLog(deviceId, `Calling PHP proxy at ${proxyUrl}`);
 
-        if (!response.ok) {
-            const errData = await response.json().catch(() => ({}));
-            throw new Error(errData.error?.message || `Gemini API returned status ${response.status}`);
+                const proxyResponse = await httpRequest(proxyUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: {
+                        api_key: apiKey,
+                        prompt: text
+                    }
+                });
+
+                if (proxyResponse.ok) {
+                    const proxyResult = await proxyResponse.json();
+                    if (proxyResult.success && proxyResult.reply) {
+                        replyText = proxyResult.reply;
+                        addLog(deviceId, `PHP proxy success!`);
+                    } else {
+                        throw new Error(proxyResult.error || 'PHP proxy returned empty response');
+                    }
+                } else {
+                    const proxyErr = await proxyResponse.json().catch(() => ({}));
+                    throw new Error(proxyErr.error || `PHP proxy returned status ${proxyResponse.status}`);
+                }
+            } else {
+                throw new Error('Direct API failed and no app_url configured for PHP proxy fallback');
+            }
         }
-
-        const result = await response.json();
-        const replyText = result.candidates?.[0]?.content?.parts?.[0]?.text;
 
         if (replyText) {
             if (sock) {
@@ -780,14 +821,14 @@ async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
             }
             return replyText;
         } else {
-            console.error('[Gemini] Empty response:', JSON.stringify(result));
-            throw new Error('Gemini returned an empty response');
+            throw new Error('No reply text generated');
         }
     } catch (err) {
         console.error('[Gemini] Error:', err.message);
         addLog(deviceId, `Gemini Error: ${err.message}`);
-        throw err; // Rethrow to let the caller handle it
+        throw err;
     }
+
 }
 
 /**
