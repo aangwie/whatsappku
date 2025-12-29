@@ -147,13 +147,10 @@ async function triggerWebhook(deviceId, type, data) {
         if (type === 'message') {
             payload.data = {
                 from: data.key.remoteJid,
-                pushName: data.pushName,
                 message: data.message?.conversation ||
                     data.message?.extendedTextMessage?.text ||
                     data.message?.imageMessage?.caption ||
-                    '[Media/Other]',
-                isGroup: data.key.remoteJid.endsWith('@g.us'),
-                key: data.key
+                    '[Media/Other]'
             };
         } else {
             payload.data = data;
@@ -733,7 +730,8 @@ async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
 
         // Use v1 stable API and gemini-1.5-flash
         const geminiUrl = `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
-        console.log(`[Gemini] Calling API: v1 (gemini-1.5-flash)`);
+        console.log(`[Gemini] Calling API: ${geminiUrl.replace(apiKey, 'REDACTED')}`);
+        addLog(deviceId, `Calling Gemini v1 API for ${remoteJid}...`);
 
         // Align with reference: add role and system prompt context
         const payload = {
