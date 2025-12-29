@@ -728,10 +728,10 @@ async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
     try {
         addLog(deviceId, `Generating Gemini reply for ${remoteJid}...`);
 
-        // Use gemini-pro on v1 stable API - universally available
-        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?x-goog-api-key=${apiKey}`;
+        // Use Gemini 2.5 Flash on v1beta API
+        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
         console.log(`[Gemini] Calling API: ${geminiUrl.replace(apiKey, 'REDACTED')}`);
-        addLog(deviceId, `Calling Gemini Pro API...`);
+        addLog(deviceId, `Calling Gemini 2.5 Flash API...`);
 
         // Align with reference: add role and system prompt context
         const payload = {
