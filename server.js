@@ -15,6 +15,8 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { Server } from 'socket.io';
 import http from 'http';
+import https from 'https';
+import { URL } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -71,6 +73,61 @@ function saveWebhooks() {
     }
 }
 
+/**
+ * Generic HTTP/HTTPS Request Helper (Zero Dependency for older Node versions)
+ */
+function httpRequest(url, options = {}) {
+    return new Promise((resolve, reject) => {
+        try {
+            const parsedUrl = new URL(url);
+            const protocol = parsedUrl.protocol === 'https:' ? https : http;
+
+            const reqOptions = {
+                hostname: parsedUrl.hostname,
+                port: parsedUrl.port || (parsedUrl.protocol === 'https:' ? 443 : 80),
+                path: parsedUrl.pathname + parsedUrl.search,
+                method: options.method || 'GET',
+                headers: options.headers || {},
+                timeout: 30000
+            };
+
+            const req = protocol.request(reqOptions, (res) => {
+                let data = '';
+                res.on('data', (chunk) => data += chunk);
+                res.on('end', () => {
+                    resolve({
+                        ok: res.statusCode >= 200 && res.statusCode < 300,
+                        status: res.statusCode,
+                        statusText: res.statusMessage,
+                        json: async () => JSON.parse(data),
+                        text: async () => data
+                    });
+                });
+            });
+
+            req.on('error', (err) => reject(err));
+            req.on('timeout', () => {
+                req.destroy();
+                reject(new Error('Request Timeout'));
+            });
+
+            if (options.body) {
+                if (typeof options.body === 'object') {
+                    req.write(JSON.stringify(options.body));
+                } else {
+                    req.write(options.body);
+                }
+            }
+            req.end();
+        } catch (err) {
+            reject(err);
+        }
+    });
+}
+
+/**
+ * Trigger webhook for a device
+ */
 async function triggerWebhook(deviceId, type, data) {
     const meta = webhooks.get(String(deviceId));
     if (!meta || meta.type !== 'url' || !meta.url) return;
@@ -102,10 +159,10 @@ async function triggerWebhook(deviceId, type, data) {
             payload.data = data;
         }
 
-        const response = await fetch(url, {
+        const response = await httpRequest(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
+            body: payload
         });
 
         if (!response.ok) {
@@ -147,14 +204,15 @@ async function sendToAppLog(deviceId, message, type = 'info') {
             // Avoid infinite loops if logging the log call
             if (message.includes('/device/log')) return;
 
-            fetch(`${meta.app_url}/api/device/log`, {
+            const url = `${meta.app_url.replace(/\/$/, '')}/api/device/log`;
+            httpRequest(url, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
+                body: {
                     device_id: deviceId,
                     message: message,
                     type: type
-                })
+                }
             }).catch(() => { }); // Fire and forget to avoid slowing down socket
         } catch (e) {
             // Silently fail to avoid loops
@@ -677,8 +735,9 @@ async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
             throw new Error('Global fetch is not available in this Node version. Please upgrade to Node 18+');
         }
 
-        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
-        console.log(`[Gemini] Calling API: v1beta (gemini-2.5-flash)`);
+        // Use gemini-1.5-flash as it is the standard for fast replies
+        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+        console.log(`[Gemini] Calling API: v1beta (gemini-1.5-flash)`);
 
         // Align with reference: add role and system prompt context
         const payload = {
@@ -690,10 +749,10 @@ async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
             }]
         };
 
-        const response = await fetch(geminiUrl, {
+        const response = await httpRequest(geminiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
+            body: payload
         });
 
         if (!response.ok) {
@@ -766,10 +825,10 @@ app.post('/test-webhook', async (req, res) => {
             timestamp: new Date().toISOString()
         };
 
-        const response = await fetch(url, {
+        const response = await httpRequest(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(samplePayload)
+            body: samplePayload
         });
 
         if (response.ok) {
