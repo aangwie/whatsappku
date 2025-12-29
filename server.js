@@ -832,7 +832,7 @@ async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
                 addLog(deviceId, `Using Gemini SDK (no app_url for PHP proxy)...`);
 
                 const genAI = new GoogleGenerativeAI(apiKey);
-                const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+                const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
 
 
                 const prompt = "Kamu adalah asisten WhatsApp yang profesional, ringkas, dan membantu. Gunakan teks polos (tanpa markdown).\n\nPertanyaan:\n" + text;
