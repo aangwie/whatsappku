@@ -395,17 +395,8 @@ async function getOrCreateSession(deviceId) {
 
         // Listen for incoming messages
         sock.ev.on('messages.upsert', async (m) => {
-            // EARLY DEBUG: Log immediately when any message event fires
-            fileLog(`[Device ${deviceId}] === MESSAGE EVENT RECEIVED ===`);
-            fileLog(`[Device ${deviceId}] Message count: ${m.messages?.length}, Type: ${m.type}`);
-            console.log(`[Device ${deviceId}] === MESSAGE EVENT RECEIVED ===`);
-            console.log(`[Device ${deviceId}] Message count: ${m.messages?.length}, Type: ${m.type}`);
-            addLog(deviceId, `Message event received: ${m.messages?.length} messages, type: ${m.type}`);
-
             if (m.type === 'notify') {
                 for (const msg of m.messages) {
-                    fileLog(`[Device ${deviceId}] Processing message, fromMe: ${msg.key.fromMe}`);
-                    console.log(`[Device ${deviceId}] Processing message, fromMe: ${msg.key.fromMe}`);
                     if (!msg.key.fromMe) {
 
                         const messageText = msg.message?.conversation ||
@@ -454,6 +445,7 @@ async function getOrCreateSession(deviceId) {
                 }
             }
         });
+
 
         // Timeout if stuck in connecting for too long
         setTimeout(() => {
