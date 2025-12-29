@@ -417,6 +417,7 @@ async function getOrCreateSession(deviceId) {
                             msg.message?.listResponseMessage?.singleSelectReply?.selectedRowId ||
                             '';
 
+                        const remoteJid = msg.key.remoteJid;
                         console.log(`[Device ${deviceId}] Incoming from ${remoteJid}: ${messageText || '[Empty/Media]'}`);
 
                         const meta = webhooks.get(String(deviceId));
