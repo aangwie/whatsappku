@@ -75,7 +75,10 @@ fileLog(`Working directory: ${__dirname}`);
 
 try {
     if (fs.existsSync(WEBHOOKS_FILE)) {
-        const data = JSON.parse(fs.readFileSync(WEBHOOKS_FILE, 'utf-8'));
+        fileLog(`Loading webhooks from: ${WEBHOOKS_FILE}`);
+        const rawData = fs.readFileSync(WEBHOOKS_FILE, 'utf-8');
+        fileLog(`Raw webhooks data: ${rawData.substring(0, 500)}`);
+        const data = JSON.parse(rawData);
         Object.entries(data).forEach(([id, meta]) => {
             // Support legacy format (string) and new format (object)
             if (typeof meta === 'string') {
@@ -83,12 +86,18 @@ try {
             } else {
                 webhooks.set(id, meta);
             }
+            fileLog(`Loaded webhook for device ${id}: type=${meta?.type}, hasKey=${!!meta?.gemini_api_key}`);
         });
+        fileLog(`Total webhooks loaded: ${webhooks.size}`);
         console.log('Loaded webhooks from file:', webhooks.size);
+    } else {
+        fileLog(`Webhooks file not found: ${WEBHOOKS_FILE}`);
     }
 } catch (err) {
+    fileLog(`Failed to load webhooks: ${err.message}`);
     console.error('Failed to load webhooks:', err);
 }
+
 
 function saveWebhooks() {
     try {
