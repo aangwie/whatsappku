@@ -249,6 +249,7 @@ class DeviceController extends Controller
                 'webhook_url' => $device->webhook_url,
                 'webhook_type' => $device->webhook_type,
                 'gemini_api_key' => $device->gemini_api_key,
+                'app_url' => url('/'),
             ]);
 
             return response()->json($response->json(), $response->status());
