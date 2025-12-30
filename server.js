@@ -423,28 +423,32 @@ async function getOrCreateSession(deviceId) {
 
                         // Debug: Log webhook configuration
                         console.log(`[Device ${deviceId}] Webhook config:`, JSON.stringify(meta));
-                        addLog(deviceId, `Webhook type: ${meta?.type || 'none'}, Has API Key: ${!!meta?.deepseek_api_key}`);
+                        // Runtime fallback: Treat 'gemini' as 'deepseek'
+                        const isDeepseek = meta && (meta.type === 'deepseek' || meta.type === 'gemini');
+                        const apiKey = meta?.deepseek_api_key || meta?.gemini_api_key;
 
-                        if (meta && meta.type === 'deepseek') {
-                            if (meta.deepseek_api_key && messageText) {
-                                addLog(deviceId, `Deepseek Auto-Reply triggered for ${remoteJid}`);
-                                handleDeepseekReply(deviceId, sock, remoteJid, messageText, meta.deepseek_api_key)
+                        addLog(deviceId, `Webhook type: ${meta?.type || 'none'}, Has Key: ${!!apiKey}`);
+
+                        if (isDeepseek) {
+                            if (apiKey && messageText) {
+                                addLog(deviceId, `Auto-Reply triggered (${meta.type}) for ${remoteJid}`);
+                                handleDeepseekReply(deviceId, sock, remoteJid, messageText, apiKey)
                                     .then(() => {
-                                        addLog(deviceId, `Deepseek reply sent successfully`);
+                                        addLog(deviceId, `Reply sent successfully`);
                                     })
                                     .catch(err => {
-                                        addLog(deviceId, `Deepseek reply failed: ${err.message}`);
+                                        addLog(deviceId, `Reply failed: ${err.message}`);
                                     });
                             } else {
-                                if (!meta.deepseek_api_key) {
-                                    addLog(deviceId, "Deepseek failed: API Key missing in webhook config");
+                                if (!apiKey) {
+                                    addLog(deviceId, "Auto-Reply failed: API Key missing");
                                 }
                                 if (!messageText) {
-                                    addLog(deviceId, `Deepseek skipped: Empty message text`);
+                                    addLog(deviceId, `Auto-Reply skipped: Empty message text`);
                                 }
                             }
                         } else {
-                            addLog(deviceId, `Not using Gemini, triggering URL webhook instead`);
+                            addLog(deviceId, `Triggering standard URL webhook`);
                             triggerWebhook(deviceId, 'message', msg);
                         }
 
