@@ -38,6 +38,30 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Store active socket connections and QR codes
+/**
+ * Robust message text extraction
+ */
+function getMessageText(msg) {
+    if (!msg.message) return '';
+    const m = msg.message;
+
+    // Deep jump for wrapped messages
+    const body = m.ephemeralMessage?.message ||
+        m.viewOnceMessage?.message ||
+        m.viewOnceMessageV2?.message ||
+        m.documentWithCaptionMessage?.message ||
+        m;
+
+    return body.conversation ||
+        body.extendedTextMessage?.text ||
+        body.imageMessage?.caption ||
+        body.videoMessage?.caption ||
+        body.templateButtonReplyMessage?.selectedId ||
+        body.buttonsResponseMessage?.selectedButtonId ||
+        body.listResponseMessage?.singleSelectReply?.selectedRowId ||
+        '';
+}
+
 const sessions = new Map();
 const qrCodes = new Map();
 const deviceLogs = new Map(); // Store last 50 logs per device
@@ -406,54 +430,48 @@ async function getOrCreateSession(deviceId) {
             if (m.type === 'notify') {
                 for (const msg of m.messages) {
                     if (!msg.key.fromMe) {
-
-                        const messageText = msg.message?.conversation ||
-                            msg.message?.extendedTextMessage?.text ||
-                            msg.message?.imageMessage?.caption ||
-                            msg.message?.videoMessage?.caption ||
-                            msg.message?.templateButtonReplyMessage?.selectedId ||
-                            msg.message?.buttonsResponseMessage?.selectedButtonId ||
-                            msg.message?.listResponseMessage?.singleSelectReply?.selectedRowId ||
-                            '';
-
+                        const messageText = getMessageText(msg);
                         const remoteJid = msg.key.remoteJid;
+
+                        fileLog(`[Device ${deviceId}] Message from ${remoteJid}: "${messageText}"`);
                         console.log(`[Device ${deviceId}] Incoming from ${remoteJid}: ${messageText || '[Empty/Media]'}`);
 
                         const meta = webhooks.get(String(deviceId));
 
-                        // Debug: Log webhook configuration
-                        console.log(`[Device ${deviceId}] Webhook config:`, JSON.stringify(meta));
                         // Runtime fallback: Treat 'gemini' as 'deepseek'
                         const isDeepseek = meta && (meta.type === 'deepseek' || meta.type === 'gemini');
                         const apiKey = meta?.deepseek_api_key || meta?.gemini_api_key;
 
-                        addLog(deviceId, `Webhook type: ${meta?.type || 'none'}, Has Key: ${!!apiKey}`);
+                        addLog(deviceId, `Incoming Msg from ${remoteJid}. Type: ${meta?.type || 'none'}, Key: ${!!apiKey}`);
 
                         if (isDeepseek) {
                             if (apiKey && messageText) {
+                                fileLog(`[Device ${deviceId}] Triggering Deepseek relay for ${remoteJid}`);
                                 addLog(deviceId, `Auto-Reply triggered (${meta.type}) for ${remoteJid}`);
                                 handleDeepseekReply(deviceId, sock, remoteJid, messageText, apiKey)
                                     .then(() => {
-                                        addLog(deviceId, `Reply sent successfully`);
+                                        addLog(deviceId, `Reply sent successfully to ${remoteJid}`);
                                     })
                                     .catch(err => {
+                                        fileLog(`[Device ${deviceId}] Deepseek error: ${err.message}`);
                                         addLog(deviceId, `Reply failed: ${err.message}`);
                                     });
                             } else {
                                 if (!apiKey) {
+                                    fileLog(`[Device ${deviceId}] Error: API Key missing in config`);
                                     addLog(deviceId, "Auto-Reply failed: API Key missing");
                                 }
                                 if (!messageText) {
+                                    fileLog(`[Device ${deviceId}] Skipping: Empty message text`);
                                     addLog(deviceId, `Auto-Reply skipped: Empty message text`);
                                 }
                             }
                         } else {
+                            fileLog(`[Device ${deviceId}] Triggering standard URL webhook for ${remoteJid}`);
                             addLog(deviceId, `Triggering standard URL webhook`);
                             triggerWebhook(deviceId, 'message', msg);
                         }
-
                     }
-
                 }
             }
         });
