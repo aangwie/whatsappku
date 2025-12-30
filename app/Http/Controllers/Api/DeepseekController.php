@@ -25,6 +25,9 @@ class DeepseekController extends Controller
 
         Log::info('Deepseek PHP Proxy Request', ['prompt_length' => strlen($prompt)]);
 
+        // Extend execution time for slow AI responses (Deepseek can take >30s)
+        set_time_limit(120);
+
         try {
             $apiUrl = "https://api.deepseek.com/chat/completions";
 
