@@ -40,8 +40,8 @@
                             Nonaktif</option>
                         <option value="url" {{ old('webhook_type', $device->webhook_type) == 'url' ? 'selected' : '' }}>
                             Webhook URL (Push)</option>
-                        <option value="gemini" {{ old('webhook_type', $device->webhook_type) == 'gemini' ? 'selected' : '' }}>
-                            Gemini AI (Auto-Reply)</option>
+                        <option value="deepseek" {{ old('webhook_type', $device->webhook_type) == 'deepseek' ? 'selected' : '' }}>
+                            Deepseek AI (Auto-Reply)</option>
                     </select>
                 </div>
 
@@ -70,28 +70,16 @@
                     @enderror
                 </div>
 
-                <div id="gemini_fields"
-                    class="{{ old('webhook_type', $device->webhook_type) == 'gemini' ? '' : 'hidden' }}">
-                    <div class="flex items-center justify-between mb-2">
-                        <label for="gemini_api_key" class="block text-sm font-medium text-slate-300">Gemini API Key</label>
-                        @if ($device->gemini_api_key)
-                            <button type="button"
-                                onclick="testWebhook('{{ route('client.devices.test-webhook', $device) }}', this)"
-                                class="text-xs text-blue-400 hover:text-blue-300 transition-colors flex items-center gap-1">
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-                                </svg>
-                                Test Gemini
-                            </button>
-                        @endif
-                    </div>
-                    <input type="password" id="gemini_api_key" name="gemini_api_key"
-                        value="{{ old('gemini_api_key', $device->gemini_api_key) }}"
+                <div id="deepseek_fields"
+                    class="{{ old('webhook_type', $device->webhook_type) == 'deepseek' ? '' : 'hidden' }}">
+                    <label for="deepseek_api_key" class="block text-sm font-medium text-slate-300 mb-2">Deepseek API
+                        Key</label>
+                    <input type="password" id="deepseek_api_key" name="deepseek_api_key"
+                        value="{{ old('deepseek_api_key', $device->deepseek_api_key) }}"
                         class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
-                        placeholder="Enter your Gemini API Key">
-                    <p class="mt-1 text-sm text-slate-500">Gunakan API Key dari Google AI Studio untuk auto-reply</p>
-                    @error('gemini_api_key')
+                        placeholder="Enter your Deepseek API Key">
+                    <p class="mt-1 text-sm text-slate-500">Gunakan API Key dari Deepseek untuk auto-reply</p>
+                    @error('deepseek_api_key')
                         <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
                     @enderror
                 </div>
@@ -125,6 +113,21 @@
                 </div>
             </div>
 
+            <!-- Test Button -->
+            <div class="mt-8 pt-8 border-t border-slate-700">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-medium text-white">Test Webhook / Deepseek</h3>
+                    <button type="button" onclick="testWebhook()" id="testBtn"
+                        class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                        Test Deepseek / Webhook
+                    </button>
+                </div>
+            </div>
+
             <div id="log_container"
                 class="bg-slate-900/50 rounded-lg p-4 font-mono text-xs overflow-y-auto max-h-[400px] space-y-1 border border-slate-700">
                 <div class="text-slate-500 italic">Memuat log...</div>
@@ -137,7 +140,7 @@
         function toggleWebhookFields() {
             const type = document.getElementById('webhook_type').value;
             document.getElementById('url_fields').classList.toggle('hidden', type !== 'url');
-            document.getElementById('gemini_fields').classList.toggle('hidden', type !== 'gemini');
+            document.getElementById('deepseek_fields').classList.toggle('hidden', type !== 'deepseek');
         }
 
         // Logs Handling
@@ -149,9 +152,9 @@
                     if (data.logs && data.logs.length > 0) {
                         container.innerHTML = data.logs.map(log =>
                             `<div class="py-1 border-b border-white/5 last:border-0">
-                                    <span class="text-primary-400">${log.split('] ')[0]}]</span>
-                                    <span class="text-slate-300">${log.split('] ').slice(1).join('] ')}</span>
-                                </div>`
+                                        <span class="text-primary-400">${log.split('] ')[0]}]</span>
+                                        <span class="text-slate-300">${log.split('] ').slice(1).join('] ')}</span>
+                                    </div>`
                         ).join('');
                     } else {
                         container.innerHTML = '<div class="text-slate-500 italic">Belum ada aktivitas tercatat.</div>';

@@ -39,8 +39,8 @@ class DeviceController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'webhook_url' => 'nullable|url|max:255',
-            'webhook_type' => 'required|in:none,url,gemini',
-            'gemini_api_key' => 'nullable|string|max:255',
+            'webhook_type' => 'required|in:none,url,deepseek',
+            'deepseek_api_key' => 'nullable|string|max:255',
         ]);
 
         $device = Device::create([
@@ -48,7 +48,7 @@ class DeviceController extends Controller
             'name' => $validated['name'],
             'webhook_url' => $validated['webhook_url'],
             'webhook_type' => $validated['webhook_type'],
-            'gemini_api_key' => $validated['gemini_api_key'],
+            'deepseek_api_key' => $validated['deepseek_api_key'],
             'status' => 'pending',
         ]);
 
@@ -59,7 +59,7 @@ class DeviceController extends Controller
                 'device_id' => $device->id,
                 'webhook_url' => $device->webhook_url,
                 'webhook_type' => $device->webhook_type,
-                'gemini_api_key' => $device->gemini_api_key,
+                'deepseek_api_key' => $device->deepseek_api_key,
                 'app_url' => url('/'),
             ]);
         } catch (\Exception $e) {
@@ -94,8 +94,8 @@ class DeviceController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'webhook_url' => 'nullable|url|max:255',
-            'webhook_type' => 'required|in:none,url,gemini',
-            'gemini_api_key' => 'nullable|string|max:255',
+            'webhook_type' => 'required|in:none,url,deepseek',
+            'deepseek_api_key' => 'nullable|string|max:255',
         ]);
 
         $device->update($validated);
@@ -107,7 +107,7 @@ class DeviceController extends Controller
                 'device_id' => $device->id,
                 'webhook_url' => $device->webhook_url,
                 'webhook_type' => $device->webhook_type,
-                'gemini_api_key' => $device->gemini_api_key,
+                'deepseek_api_key' => $device->deepseek_api_key,
                 'app_url' => url('/'),
             ]);
         } catch (\Exception $e) {
@@ -238,8 +238,8 @@ class DeviceController extends Controller
             return response()->json(['error' => 'Webhook URL not configured'], 400);
         }
 
-        if ($device->webhook_type === 'gemini' && !$device->gemini_api_key) {
-            return response()->json(['error' => 'Gemini API Key not configured'], 400);
+        if ($device->webhook_type === 'deepseek' && !$device->deepseek_api_key) {
+            return response()->json(['error' => 'Deepseek API Key not configured'], 400);
         }
 
         try {
@@ -248,7 +248,7 @@ class DeviceController extends Controller
                 'device_id' => $device->id,
                 'webhook_url' => $device->webhook_url,
                 'webhook_type' => $device->webhook_type,
-                'gemini_api_key' => $device->gemini_api_key,
+                'deepseek_api_key' => $device->deepseek_api_key,
                 'app_url' => url('/'),
             ]);
 

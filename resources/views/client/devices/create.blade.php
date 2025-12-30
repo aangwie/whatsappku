@@ -39,7 +39,8 @@
                         <option value="none" {{ old('webhook_type') == 'none' ? 'selected' : '' }}>Nonaktif</option>
                         <option value="url" {{ old('webhook_type', 'url') == 'url' ? 'selected' : '' }}>Webhook URL (Push)
                         </option>
-                        <option value="gemini" {{ old('webhook_type') == 'gemini' ? 'selected' : '' }}>Gemini AI (Auto-Reply)
+                        <option value="deepseek" {{ old('webhook_type') == 'deepseek' ? 'selected' : '' }}>Deepseek AI
+                            (Auto-Reply)
                         </option>
                     </select>
                 </div>
@@ -55,13 +56,15 @@
                     @enderror
                 </div>
 
-                <div id="gemini_fields" class="{{ old('webhook_type') == 'gemini' ? '' : 'hidden' }}">
-                    <label for="gemini_api_key" class="block text-sm font-medium text-slate-300 mb-2">Gemini API Key</label>
-                    <input type="password" id="gemini_api_key" name="gemini_api_key" value="{{ old('gemini_api_key') }}"
+                <div id="deepseek_fields" class="{{ old('webhook_type') == 'deepseek' ? '' : 'hidden' }}">
+                    <label for="deepseek_api_key" class="block text-sm font-medium text-slate-300 mb-2">Deepseek API
+                        Key</label>
+                    <input type="password" id="deepseek_api_key" name="deepseek_api_key"
+                        value="{{ old('deepseek_api_key') }}"
                         class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
-                        placeholder="Enter your Gemini API Key">
-                    <p class="mt-1 text-sm text-slate-500">Gunakan API Key dari Google AI Studio untuk auto-reply</p>
-                    @error('gemini_api_key')
+                        placeholder="Enter your Deepseek API Key">
+                    <p class="mt-1 text-sm text-slate-500">Gunakan API Key dari Deepseek untuk auto-reply</p>
+                    @error('deepseek_api_key')
                         <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
                     @enderror
                 </div>
@@ -88,3 +91,13 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        function toggleWebhookFields() {
+            const type = document.getElementById('webhook_type').value;
+            document.getElementById('url_fields').classList.toggle('hidden', type !== 'url');
+            document.getElementById('deepseek_fields').classList.toggle('hidden', type !== 'deepseek');
+        }
+    </script>
+@endpush

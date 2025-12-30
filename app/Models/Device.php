@@ -16,7 +16,7 @@ class Device extends Model
         'status',
         'webhook_url',
         'webhook_type',
-        'gemini_api_key',
+        'deepseek_api_key',
         'session_data',
         'last_connected_at',
     ];

@@ -17,7 +17,7 @@ import { Server } from 'socket.io';
 import http from 'http';
 import https from 'https';
 import { URL } from 'url';
-import { GoogleGenerativeAI } from '@google/generative-ai';
+
 
 
 const __filename = fileURLToPath(import.meta.url);
@@ -82,11 +82,11 @@ try {
         Object.entries(data).forEach(([id, meta]) => {
             // Support legacy format (string) and new format (object)
             if (typeof meta === 'string') {
-                webhooks.set(id, { url: meta, type: 'url', gemini_api_key: null, app_url: null });
+                webhooks.set(id, { url: meta, type: 'url', deepseek_api_key: null, app_url: null });
             } else {
                 webhooks.set(id, meta);
             }
-            fileLog(`Loaded webhook for device ${id}: type=${meta?.type}, hasKey=${!!meta?.gemini_api_key}`);
+            fileLog(`Loaded webhook for device ${id}: type=${meta?.type}, hasKey=${!!meta?.deepseek_api_key}`);
         });
         fileLog(`Total webhooks loaded: ${webhooks.size}`);
         console.log('Loaded webhooks from file:', webhooks.size);
@@ -415,24 +415,24 @@ async function getOrCreateSession(deviceId) {
 
                         // Debug: Log webhook configuration
                         console.log(`[Device ${deviceId}] Webhook config:`, JSON.stringify(meta));
-                        addLog(deviceId, `Webhook type: ${meta?.type || 'none'}, Has API Key: ${!!meta?.gemini_api_key}`);
+                        addLog(deviceId, `Webhook type: ${meta?.type || 'none'}, Has API Key: ${!!meta?.deepseek_api_key}`);
 
-                        if (meta && meta.type === 'gemini') {
-                            if (meta.gemini_api_key && messageText) {
-                                addLog(deviceId, `Gemini Auto-Reply triggered for ${remoteJid}`);
-                                handleGeminiReply(deviceId, sock, remoteJid, messageText, meta.gemini_api_key)
+                        if (meta && meta.type === 'deepseek') {
+                            if (meta.deepseek_api_key && messageText) {
+                                addLog(deviceId, `Deepseek Auto-Reply triggered for ${remoteJid}`);
+                                handleDeepseekReply(deviceId, sock, remoteJid, messageText, meta.deepseek_api_key)
                                     .then(() => {
-                                        addLog(deviceId, `Gemini reply sent successfully`);
+                                        addLog(deviceId, `Deepseek reply sent successfully`);
                                     })
                                     .catch(err => {
-                                        addLog(deviceId, `Gemini reply failed: ${err.message}`);
+                                        addLog(deviceId, `Deepseek reply failed: ${err.message}`);
                                     });
                             } else {
-                                if (!meta.gemini_api_key) {
-                                    addLog(deviceId, "Gemini failed: API Key missing in webhook config");
+                                if (!meta.deepseek_api_key) {
+                                    addLog(deviceId, "Deepseek failed: API Key missing in webhook config");
                                 }
                                 if (!messageText) {
-                                    addLog(deviceId, `Gemini skipped: Empty message text`);
+                                    addLog(deviceId, `Deepseek skipped: Empty message text`);
                                 }
                             }
                         } else {
@@ -753,7 +753,7 @@ io.on('connection', (socket) => {
  * Set Webhook metadata for a device
  */
 app.post('/set-webhook', (req, res) => {
-    const { device_id, webhook_url, webhook_type, gemini_api_key, app_url } = req.body;
+    const { device_id, webhook_url, webhook_type, deepseek_api_key, app_url } = req.body;
 
     if (!device_id) {
         return res.status(400).json({ error: 'Missing device_id' });
@@ -767,7 +767,7 @@ app.post('/set-webhook', (req, res) => {
         webhooks.set(String(device_id), {
             url: webhook_url || null,
             type: type,
-            gemini_api_key: gemini_api_key || null,
+            deepseek_api_key: deepseek_api_key || null,
             app_url: app_url || null
         });
     }
@@ -778,20 +778,20 @@ app.post('/set-webhook', (req, res) => {
     res.json({ success: true, message: 'Webhook updated successfully' });
 });
 
-async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
+async function handleDeepseekReply(deviceId, sock, remoteJid, text, apiKey) {
     const meta = webhooks.get(String(deviceId));
     const appUrl = meta?.app_url;
 
     try {
-        fileLog(`[Device ${deviceId}] Starting Gemini reply for ${remoteJid}`);
-        addLog(deviceId, `Generating Gemini reply for ${remoteJid}...`);
+        fileLog(`[Device ${deviceId}] Starting Deepseek reply for ${remoteJid}`);
+        addLog(deviceId, `Generating Deepseek reply for ${remoteJid}...`);
 
         let replyText = null;
 
-        // Try PHP proxy FIRST (more reliable on shared hosting)
+        // Try PHP proxy FIRST (Deepseek needs this on shared hosting)
         if (appUrl) {
             try {
-                const proxyUrl = `${appUrl.replace(/\/$/, '')}/api/gemini/generate`;
+                const proxyUrl = `${appUrl.replace(/\/$/, '')}/api/deepseek/generate`;
                 fileLog(`[Device ${deviceId}] Using PHP proxy: ${proxyUrl}`);
                 addLog(deviceId, `Calling PHP proxy...`);
 
@@ -804,67 +804,40 @@ async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
                     }
                 });
 
-                fileLog(`[Device ${deviceId}] PHP proxy response status: ${proxyResponse.status}`);
-
                 if (proxyResponse.ok) {
                     const proxyResult = await proxyResponse.json();
                     if (proxyResult.success && proxyResult.reply) {
                         replyText = proxyResult.reply;
-                        fileLog(`[Device ${deviceId}] PHP proxy success! Reply length: ${replyText.length}`);
-                        addLog(deviceId, `PHP proxy success!`);
+                        addLog(deviceId, `Deepseek proxy success!`);
                     } else {
-                        throw new Error(proxyResult.error || 'PHP proxy returned empty response');
+                        throw new Error(proxyResult.error || 'Deepseek proxy returned empty response');
                     }
                 } else {
                     const proxyErr = await proxyResponse.json().catch(() => ({}));
-                    throw new Error(proxyErr.error || `PHP proxy returned status ${proxyResponse.status}`);
+                    throw new Error(proxyErr.error || `Deepseek proxy returned status ${proxyResponse.status}`);
                 }
             } catch (proxyErr) {
-                fileLog(`[Device ${deviceId}] PHP proxy failed: ${proxyErr.message}`);
-                addLog(deviceId, `PHP proxy failed: ${proxyErr.message}`);
-                // Don't try SDK fallback - it doesn't work on shared hosting
+                addLog(deviceId, `Deepseek proxy failed: ${proxyErr.message}`);
                 throw proxyErr;
             }
         } else {
-            // No app_url - try SDK (works on localhost)
-            try {
-                fileLog(`[Device ${deviceId}] No app_url, trying SDK...`);
-                addLog(deviceId, `Using Gemini SDK (no app_url for PHP proxy)...`);
-
-                const genAI = new GoogleGenerativeAI(apiKey);
-                const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-
-
-                const prompt = "Kamu adalah asisten WhatsApp yang profesional, ringkas, dan membantu. Gunakan teks polos (tanpa markdown).\n\nPertanyaan:\n" + text;
-
-                const result = await model.generateContent(prompt);
-                replyText = result.response.text();
-
-                if (replyText) {
-                    fileLog(`[Device ${deviceId}] SDK success! Reply length: ${replyText.length}`);
-                    addLog(deviceId, `Gemini SDK success!`);
-                }
-            } catch (sdkErr) {
-                fileLog(`[Device ${deviceId}] SDK failed: ${sdkErr.message}`);
-                throw new Error(`No app_url for PHP proxy, SDK failed: ${sdkErr.message}`);
-            }
+            throw new Error("No app_url configured. Deepseek requires PHP proxy.");
         }
 
         if (replyText) {
             if (sock) {
                 await sock.sendMessage(remoteJid, { text: replyText });
-                fileLog(`[Device ${deviceId}] Sent reply to ${remoteJid}`);
-                addLog(deviceId, `Sent Gemini reply to ${remoteJid}`);
+                addLog(deviceId, `Sent Deepseek reply to ${remoteJid}`);
             } else {
-                addLog(deviceId, `Gemini reply generated (Test Mode): ${replyText}`);
+                addLog(deviceId, `Deepseek reply generated (Test Mode): ${replyText}`);
             }
             return replyText;
         } else {
             throw new Error('No reply text generated');
         }
     } catch (err) {
-        console.error('[Gemini] Error:', err.message);
-        addLog(deviceId, `Gemini Error: ${err.message}`);
+        console.error('[Deepseek] Error:', err.message);
+        addLog(deviceId, `Deepseek Error: ${err.message}`);
         throw err;
     }
 }
@@ -874,25 +847,25 @@ async function handleGeminiReply(deviceId, sock, remoteJid, text, apiKey) {
  * Test Webhook for a device
  */
 app.post('/test-webhook', async (req, res) => {
-    const { device_id, webhook_url, webhook_type, gemini_api_key, app_url } = req.body;
+    const { device_id, webhook_url, webhook_type, deepseek_api_key, app_url } = req.body;
     const meta = webhooks.get(String(device_id)) || {};
     const type = webhook_type || meta.type || 'url';
     const url = webhook_url || meta.url;
-    const apiKey = gemini_api_key || meta.gemini_api_key;
+    const apiKey = deepseek_api_key || meta.deepseek_api_key;
 
-    if (type === 'gemini') {
-        if (!apiKey) return res.status(400).json({ error: 'Gemini API Key is required' });
+    if (type === 'deepseek') {
+        if (!apiKey) return res.status(400).json({ error: 'Deepseek API Key is required' });
         try {
-            const reply = await handleGeminiReply(device_id || 'test', null, 'test@s.whatsapp.net', 'Hello, this is a test message', apiKey);
+            const reply = await handleDeepseekReply(device_id || 'test', null, 'test@s.whatsapp.net', 'Hello, this is a test message', apiKey);
             return res.json({
                 success: true,
-                message: 'Gemini test success!',
+                message: 'Deepseek test success!',
                 data: { reply: reply }
             });
         } catch (err) {
             return res.status(500).json({
                 success: false,
-                error: 'Gemini test failed: ' + err.message
+                error: 'Deepseek test failed: ' + err.message
             });
         }
     }
