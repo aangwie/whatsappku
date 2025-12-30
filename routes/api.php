@@ -15,3 +15,7 @@ Route::post('/device/log', [App\Http\Controllers\Api\DeviceLogController::class,
 
 // Deepseek Proxy (Internal/Gateway - for shared hosting firewall bypass)
 Route::post('/deepseek/generate', [App\Http\Controllers\Api\DeepseekController::class, 'generate']);
+
+// Unified AI Proxy (Internal/Gateway - for all AI providers)
+Route::post('/ai/generate', [App\Http\Controllers\Api\AiController::class, 'generate']);
+

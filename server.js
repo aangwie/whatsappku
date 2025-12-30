@@ -438,17 +438,30 @@ async function getOrCreateSession(deviceId) {
 
                         const meta = webhooks.get(String(deviceId));
 
-                        // Runtime fallback: Treat 'gemini' as 'deepseek'
-                        const isDeepseek = meta && (meta.type === 'deepseek' || meta.type === 'gemini');
-                        const apiKey = meta?.deepseek_api_key || meta?.gemini_api_key;
+                        // Runtime fallback: Treat 'gemini' as 'deepseek' for legacy configs
+                        const aiProviders = ['deepseek', 'gemini', 'zepai', 'chatgpt'];
+                        const isAiProvider = meta && aiProviders.includes(meta.type);
+
+                        // Get the correct API key based on provider type
+                        const getApiKeyForProvider = (m) => {
+                            if (!m) return null;
+                            switch (m.type) {
+                                case 'deepseek': return m.deepseek_api_key;
+                                case 'gemini': return m.gemini_api_key;
+                                case 'zepai': return m.zepai_api_key;
+                                case 'chatgpt': return m.chatgpt_api_key;
+                                default: return null;
+                            }
+                        };
+                        const apiKey = getApiKeyForProvider(meta);
 
                         addLog(deviceId, `Incoming Msg from ${remoteJid}. Type: ${meta?.type || 'none'}, Key: ${!!apiKey}`);
 
-                        if (isDeepseek) {
+                        if (isAiProvider) {
                             if (apiKey && messageText) {
                                 fileLog(`[Device ${deviceId}] Triggering Deepseek relay for ${remoteJid}`);
                                 addLog(deviceId, `Auto-Reply triggered (${meta.type}) for ${remoteJid}`);
-                                handleDeepseekReply(deviceId, sock, remoteJid, messageText, apiKey)
+                                handleAiReply(deviceId, sock, remoteJid, messageText, apiKey, meta.type)
                                     .then(() => {
                                         addLog(deviceId, `Reply sent successfully to ${remoteJid}`);
                                     })
@@ -783,7 +796,7 @@ io.on('connection', (socket) => {
  * Set Webhook metadata for a device
  */
 app.post('/set-webhook', (req, res) => {
-    const { device_id, webhook_url, webhook_type, deepseek_api_key, app_url } = req.body;
+    const { device_id, webhook_url, webhook_type, deepseek_api_key, gemini_api_key, zepai_api_key, chatgpt_api_key, app_url } = req.body;
 
     if (!device_id) {
         return res.status(400).json({ error: 'Missing device_id' });
@@ -798,40 +811,50 @@ app.post('/set-webhook', (req, res) => {
             url: webhook_url || null,
             type: type,
             deepseek_api_key: deepseek_api_key || null,
+            gemini_api_key: gemini_api_key || null,
+            zepai_api_key: zepai_api_key || null,
+            chatgpt_api_key: chatgpt_api_key || null,
             app_url: app_url || null
         });
     }
 
     saveWebhooks();
     console.log(`[Device ${device_id}] Webhook updated: Type=${type}`);
-    addLog(device_id, `Configuration updated: Type=${type}, Has Key=${!!(deepseek_api_key || webhooks.get(String(device_id))?.deepseek_api_key)}`);
+
+    // Check if the selected provider has an API key
+    const hasKey = type === 'deepseek' ? !!deepseek_api_key :
+        type === 'gemini' ? !!gemini_api_key :
+            type === 'zepai' ? !!zepai_api_key :
+                type === 'chatgpt' ? !!chatgpt_api_key : false;
+    addLog(device_id, `Configuration updated: Type=${type}, Has Key=${hasKey}`);
 
     res.json({ success: true, message: 'Webhook updated successfully' });
 });
 
-async function handleDeepseekReply(deviceId, sock, remoteJid, text, apiKey) {
+async function handleAiReply(deviceId, sock, remoteJid, text, apiKey, providerType) {
     const meta = webhooks.get(String(deviceId));
     const appUrl = meta?.app_url;
 
     try {
-        fileLog(`[Device ${deviceId}] Starting Deepseek reply for ${remoteJid}`);
-        addLog(deviceId, `Generating Deepseek reply for ${remoteJid}...`);
+        fileLog(`[Device ${deviceId}] Starting ${providerType} reply for ${remoteJid}`);
+        addLog(deviceId, `Generating ${providerType} reply for ${remoteJid}...`);
 
         let replyText = null;
 
-        // Try PHP proxy FIRST (Deepseek needs this on shared hosting)
+        // Use PHP proxy for all AI providers
         if (appUrl) {
             try {
-                const proxyUrl = `${appUrl.replace(/\/$/, '')}/api/deepseek/generate`;
+                const proxyUrl = `${appUrl.replace(/\/$/, '')}/api/ai/generate`;
                 fileLog(`[Device ${deviceId}] Using PHP proxy: ${proxyUrl}`);
-                addLog(deviceId, `Calling PHP proxy...`);
+                addLog(deviceId, `Calling ${providerType} via PHP proxy...`);
 
                 const proxyResponse = await httpRequest(proxyUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: {
                         api_key: apiKey,
-                        prompt: text
+                        prompt: text,
+                        provider: providerType
                     }
                 });
 
@@ -839,38 +862,43 @@ async function handleDeepseekReply(deviceId, sock, remoteJid, text, apiKey) {
                     const proxyResult = await proxyResponse.json();
                     if (proxyResult.success && proxyResult.reply) {
                         replyText = proxyResult.reply;
-                        addLog(deviceId, `Deepseek proxy success!`);
+                        addLog(deviceId, `${providerType} proxy success!`);
                     } else {
-                        throw new Error(proxyResult.error || 'Deepseek proxy returned empty response');
+                        throw new Error(proxyResult.error || `${providerType} proxy returned empty response`);
                     }
                 } else {
                     const proxyErr = await proxyResponse.json().catch(() => ({}));
-                    throw new Error(proxyErr.error || `Deepseek proxy returned status ${proxyResponse.status}`);
+                    throw new Error(proxyErr.error || `${providerType} proxy returned status ${proxyResponse.status}`);
                 }
             } catch (proxyErr) {
-                addLog(deviceId, `Deepseek proxy failed: ${proxyErr.message}`);
+                addLog(deviceId, `${providerType} proxy failed: ${proxyErr.message}`);
                 throw proxyErr;
             }
         } else {
-            throw new Error("No app_url configured. Deepseek requires PHP proxy.");
+            throw new Error("No app_url configured. AI providers require PHP proxy.");
         }
 
         if (replyText) {
             if (sock) {
                 await sock.sendMessage(remoteJid, { text: replyText });
-                addLog(deviceId, `Sent Deepseek reply to ${remoteJid}`);
+                addLog(deviceId, `Sent ${providerType} reply to ${remoteJid}`);
             } else {
-                addLog(deviceId, `Deepseek reply generated (Test Mode): ${replyText}`);
+                addLog(deviceId, `${providerType} reply generated (Test Mode): ${replyText}`);
             }
             return replyText;
         } else {
             throw new Error('No reply text generated');
         }
     } catch (err) {
-        console.error('[Deepseek] Error:', err.message);
-        addLog(deviceId, `Deepseek Error: ${err.message}`);
+        console.error(`[${providerType}] Error:`, err.message);
+        addLog(deviceId, `${providerType} Error: ${err.message}`);
         throw err;
     }
+}
+
+// Legacy function for backwards compatibility
+async function handleDeepseekReply(deviceId, sock, remoteJid, text, apiKey) {
+    return handleAiReply(deviceId, sock, remoteJid, text, apiKey, 'deepseek');
 }
 
 
@@ -878,25 +906,38 @@ async function handleDeepseekReply(deviceId, sock, remoteJid, text, apiKey) {
  * Test Webhook for a device
  */
 app.post('/test-webhook', async (req, res) => {
-    const { device_id, webhook_url, webhook_type, deepseek_api_key, app_url } = req.body;
+    const { device_id, webhook_url, webhook_type, deepseek_api_key, gemini_api_key, zepai_api_key, chatgpt_api_key, app_url } = req.body;
     const meta = webhooks.get(String(device_id)) || {};
     const type = webhook_type || meta.type || 'url';
     const url = webhook_url || meta.url;
-    const apiKey = deepseek_api_key || meta.deepseek_api_key;
 
-    if (type === 'deepseek') {
-        if (!apiKey) return res.status(400).json({ error: 'Deepseek API Key is required' });
+    // Get the correct API key based on provider type
+    const getApiKey = () => {
+        switch (type) {
+            case 'deepseek': return deepseek_api_key || meta.deepseek_api_key;
+            case 'gemini': return gemini_api_key || meta.gemini_api_key;
+            case 'zepai': return zepai_api_key || meta.zepai_api_key;
+            case 'chatgpt': return chatgpt_api_key || meta.chatgpt_api_key;
+            default: return null;
+        }
+    };
+    const apiKey = getApiKey();
+
+    const aiProviders = ['deepseek', 'gemini', 'zepai', 'chatgpt'];
+
+    if (aiProviders.includes(type)) {
+        if (!apiKey) return res.status(400).json({ error: `${type.charAt(0).toUpperCase() + type.slice(1)} API Key is required` });
         try {
-            const reply = await handleDeepseekReply(device_id || 'test', null, 'test@s.whatsapp.net', 'Hello, this is a test message', apiKey);
+            const reply = await handleAiReply(device_id || 'test', null, 'test@s.whatsapp.net', 'Hello, this is a test message', apiKey, type);
             return res.json({
                 success: true,
-                message: 'Deepseek test success!',
+                message: `${type.charAt(0).toUpperCase() + type.slice(1)} test success!`,
                 data: { reply: reply }
             });
         } catch (err) {
             return res.status(500).json({
                 success: false,
-                error: 'Deepseek test failed: ' + err.message
+                error: `${type.charAt(0).toUpperCase() + type.slice(1)} test failed: ` + err.message
             });
         }
     }

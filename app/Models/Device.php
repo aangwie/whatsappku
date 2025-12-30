@@ -17,6 +17,9 @@ class Device extends Model
         'webhook_url',
         'webhook_type',
         'deepseek_api_key',
+        'gemini_api_key',
+        'zepai_api_key',
+        'chatgpt_api_key',
         'session_data',
         'last_connected_at',
     ];

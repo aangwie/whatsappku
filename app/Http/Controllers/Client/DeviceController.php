@@ -52,16 +52,22 @@ class DeviceController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'webhook_url' => 'nullable|url|max:255',
-            'webhook_type' => 'required|in:none,url,deepseek',
+            'webhook_type' => 'required|in:none,url,deepseek,gemini,zepai,chatgpt',
             'deepseek_api_key' => 'nullable|string|max:255',
+            'gemini_api_key' => 'nullable|string|max:255',
+            'zepai_api_key' => 'nullable|string|max:255',
+            'chatgpt_api_key' => 'nullable|string|max:255',
         ]);
 
         $device = Device::create([
             'user_id' => $user->id,
             'name' => $validated['name'],
-            'webhook_url' => $validated['webhook_url'],
+            'webhook_url' => $validated['webhook_url'] ?? null,
             'webhook_type' => $validated['webhook_type'],
-            'deepseek_api_key' => $validated['deepseek_api_key'],
+            'deepseek_api_key' => $validated['deepseek_api_key'] ?? null,
+            'gemini_api_key' => $validated['gemini_api_key'] ?? null,
+            'zepai_api_key' => $validated['zepai_api_key'] ?? null,
+            'chatgpt_api_key' => $validated['chatgpt_api_key'] ?? null,
             'status' => 'pending',
         ]);
 
@@ -73,6 +79,9 @@ class DeviceController extends Controller
                 'webhook_url' => $device->webhook_url,
                 'webhook_type' => $device->webhook_type,
                 'deepseek_api_key' => $device->deepseek_api_key,
+                'gemini_api_key' => $device->gemini_api_key,
+                'zepai_api_key' => $device->zepai_api_key,
+                'chatgpt_api_key' => $device->chatgpt_api_key,
                 'app_url' => url('/'),
             ]);
         } catch (\Exception $e) {
@@ -119,8 +128,11 @@ class DeviceController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'webhook_url' => 'nullable|url|max:255',
-            'webhook_type' => 'required|in:none,url,deepseek',
+            'webhook_type' => 'required|in:none,url,deepseek,gemini,zepai,chatgpt',
             'deepseek_api_key' => 'nullable|string|max:255',
+            'gemini_api_key' => 'nullable|string|max:255',
+            'zepai_api_key' => 'nullable|string|max:255',
+            'chatgpt_api_key' => 'nullable|string|max:255',
         ]);
 
         $device->update($validated);
@@ -133,6 +145,9 @@ class DeviceController extends Controller
                 'webhook_url' => $device->webhook_url,
                 'webhook_type' => $device->webhook_type,
                 'deepseek_api_key' => $device->deepseek_api_key,
+                'gemini_api_key' => $device->gemini_api_key,
+                'zepai_api_key' => $device->zepai_api_key,
+                'chatgpt_api_key' => $device->chatgpt_api_key,
                 'app_url' => url('/'),
             ]);
         } catch (\Exception $e) {
@@ -291,8 +306,16 @@ class DeviceController extends Controller
             return response()->json(['error' => 'Webhook URL not configured'], 400);
         }
 
-        if ($device->webhook_type === 'deepseek' && !$device->deepseek_api_key) {
-            return response()->json(['error' => 'Deepseek API Key not configured'], 400);
+        // Check if the selected AI provider has its API key configured
+        $aiProviders = [
+            'deepseek' => $device->deepseek_api_key,
+            'gemini' => $device->gemini_api_key,
+            'zepai' => $device->zepai_api_key,
+            'chatgpt' => $device->chatgpt_api_key,
+        ];
+
+        if (isset($aiProviders[$device->webhook_type]) && !$aiProviders[$device->webhook_type]) {
+            return response()->json(['error' => ucfirst($device->webhook_type) . ' API Key not configured'], 400);
         }
 
         try {
@@ -302,6 +325,9 @@ class DeviceController extends Controller
                 'webhook_url' => $device->webhook_url,
                 'webhook_type' => $device->webhook_type,
                 'deepseek_api_key' => $device->deepseek_api_key,
+                'gemini_api_key' => $device->gemini_api_key,
+                'zepai_api_key' => $device->zepai_api_key,
+                'chatgpt_api_key' => $device->chatgpt_api_key,
                 'app_url' => url('/'),
             ]);
 

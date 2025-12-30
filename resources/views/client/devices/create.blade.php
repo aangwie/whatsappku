@@ -40,7 +40,12 @@
                         <option value="url" {{ old('webhook_type', 'url') == 'url' ? 'selected' : '' }}>Webhook URL (Push)
                         </option>
                         <option value="deepseek" {{ old('webhook_type') == 'deepseek' ? 'selected' : '' }}>Deepseek AI
-                            (Auto-Reply)
+                            (Auto-Reply)</option>
+                        <option value="gemini" {{ old('webhook_type') == 'gemini' ? 'selected' : '' }}>Gemini AI (Auto-Reply)
+                        </option>
+                        <option value="zepai" {{ old('webhook_type') == 'zepai' ? 'selected' : '' }}>ZepAi (Auto-Reply)
+                        </option>
+                        <option value="chatgpt" {{ old('webhook_type') == 'chatgpt' ? 'selected' : '' }}>ChatGPT (Auto-Reply)
                         </option>
                     </select>
                 </div>
@@ -56,6 +61,7 @@
                     @enderror
                 </div>
 
+                <!-- Deepseek API Key -->
                 <div id="deepseek_fields" class="{{ old('webhook_type') == 'deepseek' ? '' : 'hidden' }}">
                     <label for="deepseek_api_key" class="block text-sm font-medium text-slate-300 mb-2">Deepseek API
                         Key</label>
@@ -63,8 +69,49 @@
                         value="{{ old('deepseek_api_key') }}"
                         class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
                         placeholder="Enter your Deepseek API Key">
-                    <p class="mt-1 text-sm text-slate-500">Gunakan API Key dari Deepseek untuk auto-reply</p>
+                    <p class="mt-1 text-sm text-slate-500">Gunakan API Key dari <a href="https://platform.deepseek.com"
+                            target="_blank" class="text-primary-400 hover:underline">Deepseek</a> untuk auto-reply</p>
                     @error('deepseek_api_key')
+                        <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <!-- Gemini API Key -->
+                <div id="gemini_fields" class="{{ old('webhook_type') == 'gemini' ? '' : 'hidden' }}">
+                    <label for="gemini_api_key" class="block text-sm font-medium text-slate-300 mb-2">Gemini API Key</label>
+                    <input type="password" id="gemini_api_key" name="gemini_api_key" value="{{ old('gemini_api_key') }}"
+                        class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                        placeholder="Enter your Gemini API Key">
+                    <p class="mt-1 text-sm text-slate-500">Gunakan API Key dari <a href="https://ai.google.dev"
+                            target="_blank" class="text-primary-400 hover:underline">Google AI</a> untuk auto-reply</p>
+                    @error('gemini_api_key')
+                        <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <!-- ZepAi API Key -->
+                <div id="zepai_fields" class="{{ old('webhook_type') == 'zepai' ? '' : 'hidden' }}">
+                    <label for="zepai_api_key" class="block text-sm font-medium text-slate-300 mb-2">ZepAi API Key</label>
+                    <input type="password" id="zepai_api_key" name="zepai_api_key" value="{{ old('zepai_api_key') }}"
+                        class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                        placeholder="Enter your ZepAi API Key">
+                    <p class="mt-1 text-sm text-slate-500">Gunakan API Key dari <a href="https://www.getzep.com"
+                            target="_blank" class="text-primary-400 hover:underline">ZepAi</a> untuk auto-reply</p>
+                    @error('zepai_api_key')
+                        <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <!-- ChatGPT API Key -->
+                <div id="chatgpt_fields" class="{{ old('webhook_type') == 'chatgpt' ? '' : 'hidden' }}">
+                    <label for="chatgpt_api_key" class="block text-sm font-medium text-slate-300 mb-2">ChatGPT API
+                        Key</label>
+                    <input type="password" id="chatgpt_api_key" name="chatgpt_api_key" value="{{ old('chatgpt_api_key') }}"
+                        class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                        placeholder="Enter your OpenAI API Key">
+                    <p class="mt-1 text-sm text-slate-500">Gunakan API Key dari <a href="https://platform.openai.com"
+                            target="_blank" class="text-primary-400 hover:underline">OpenAI</a> untuk auto-reply</p>
+                    @error('chatgpt_api_key')
                         <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
                     @enderror
                 </div>
@@ -98,6 +145,9 @@
             const type = document.getElementById('webhook_type').value;
             document.getElementById('url_fields').classList.toggle('hidden', type !== 'url');
             document.getElementById('deepseek_fields').classList.toggle('hidden', type !== 'deepseek');
+            document.getElementById('gemini_fields').classList.toggle('hidden', type !== 'gemini');
+            document.getElementById('zepai_fields').classList.toggle('hidden', type !== 'zepai');
+            document.getElementById('chatgpt_fields').classList.toggle('hidden', type !== 'chatgpt');
         }
     </script>
 @endpush

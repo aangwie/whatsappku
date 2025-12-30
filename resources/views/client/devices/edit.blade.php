@@ -42,7 +42,46 @@
                             Webhook URL (Push)</option>
                         <option value="deepseek" {{ old('webhook_type', $device->webhook_type) == 'deepseek' ? 'selected' : '' }}>
                             Deepseek AI (Auto-Reply)</option>
+                        <option value="gemini" {{ old('webhook_type', $device->webhook_type) == 'gemini' ? 'selected' : '' }}>
+                            Gemini AI (Auto-Reply)</option>
+                        <option value="zepai" {{ old('webhook_type', $device->webhook_type) == 'zepai' ? 'selected' : '' }}>
+                            ZepAi (Auto-Reply)</option>
+                        <option value="chatgpt" {{ old('webhook_type', $device->webhook_type) == 'chatgpt' ? 'selected' : '' }}>
+                            ChatGPT (Auto-Reply)</option>
                     </select>
+                </div>
+
+                <!-- AI Provider API Key Status -->
+                <div id="api_key_status"
+                    class="p-4 rounded-lg bg-slate-800/30 border border-slate-700 {{ $device->webhook_type == 'none' || $device->webhook_type == 'url' ? 'hidden' : '' }}">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm font-medium text-slate-300">Status API Key:</span>
+                            @php
+                                $activeKey = match ($device->webhook_type) {
+                                    'deepseek' => $device->deepseek_api_key,
+                                    'gemini' => $device->gemini_api_key,
+                                    'zepai' => $device->zepai_api_key,
+                                    'chatgpt' => $device->chatgpt_api_key,
+                                    default => null,
+                                };
+                            @endphp
+                            @if($activeKey)
+                                <span
+                                    class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-green-500/20 text-green-400">
+                                    <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
+                                    Aktif
+                                </span>
+                            @else
+                                <span
+                                    class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-yellow-500/20 text-yellow-400">
+                                    <span class="w-2 h-2 rounded-full bg-yellow-400"></span>
+                                    Belum Dikonfigurasi
+                                </span>
+                            @endif
+                        </div>
+                        <span class="text-xs text-slate-500">Provider: {{ ucfirst($device->webhook_type) }}</span>
+                    </div>
                 </div>
 
                 <div id="url_fields" class="{{ old('webhook_type', $device->webhook_type) == 'url' ? '' : 'hidden' }}">
@@ -70,6 +109,7 @@
                     @enderror
                 </div>
 
+                <!-- Deepseek API Key -->
                 <div id="deepseek_fields"
                     class="{{ old('webhook_type', $device->webhook_type) == 'deepseek' ? '' : 'hidden' }}">
                     <label for="deepseek_api_key" class="block text-sm font-medium text-slate-300 mb-2">Deepseek API
@@ -78,8 +118,54 @@
                         value="{{ old('deepseek_api_key', $device->deepseek_api_key) }}"
                         class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
                         placeholder="Enter your Deepseek API Key">
-                    <p class="mt-1 text-sm text-slate-500">Gunakan API Key dari Deepseek untuk auto-reply</p>
+                    <p class="mt-1 text-sm text-slate-500">Gunakan API Key dari <a href="https://platform.deepseek.com"
+                            target="_blank" class="text-primary-400 hover:underline">Deepseek</a> untuk auto-reply</p>
                     @error('deepseek_api_key')
+                        <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <!-- Gemini API Key -->
+                <div id="gemini_fields"
+                    class="{{ old('webhook_type', $device->webhook_type) == 'gemini' ? '' : 'hidden' }}">
+                    <label for="gemini_api_key" class="block text-sm font-medium text-slate-300 mb-2">Gemini API Key</label>
+                    <input type="password" id="gemini_api_key" name="gemini_api_key"
+                        value="{{ old('gemini_api_key', $device->gemini_api_key) }}"
+                        class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                        placeholder="Enter your Gemini API Key">
+                    <p class="mt-1 text-sm text-slate-500">Gunakan API Key dari <a href="https://ai.google.dev"
+                            target="_blank" class="text-primary-400 hover:underline">Google AI</a> untuk auto-reply</p>
+                    @error('gemini_api_key')
+                        <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <!-- ZepAi API Key -->
+                <div id="zepai_fields" class="{{ old('webhook_type', $device->webhook_type) == 'zepai' ? '' : 'hidden' }}">
+                    <label for="zepai_api_key" class="block text-sm font-medium text-slate-300 mb-2">ZepAi API Key</label>
+                    <input type="password" id="zepai_api_key" name="zepai_api_key"
+                        value="{{ old('zepai_api_key', $device->zepai_api_key) }}"
+                        class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                        placeholder="Enter your ZepAi API Key">
+                    <p class="mt-1 text-sm text-slate-500">Gunakan API Key dari <a href="https://www.getzep.com"
+                            target="_blank" class="text-primary-400 hover:underline">ZepAi</a> untuk auto-reply</p>
+                    @error('zepai_api_key')
+                        <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <!-- ChatGPT API Key -->
+                <div id="chatgpt_fields"
+                    class="{{ old('webhook_type', $device->webhook_type) == 'chatgpt' ? '' : 'hidden' }}">
+                    <label for="chatgpt_api_key" class="block text-sm font-medium text-slate-300 mb-2">ChatGPT API
+                        Key</label>
+                    <input type="password" id="chatgpt_api_key" name="chatgpt_api_key"
+                        value="{{ old('chatgpt_api_key', $device->chatgpt_api_key) }}"
+                        class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                        placeholder="Enter your OpenAI API Key">
+                    <p class="mt-1 text-sm text-slate-500">Gunakan API Key dari <a href="https://platform.openai.com"
+                            target="_blank" class="text-primary-400 hover:underline">OpenAI</a> untuk auto-reply</p>
+                    @error('chatgpt_api_key')
                         <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
                     @enderror
                 </div>
@@ -116,14 +202,15 @@
             <!-- Test Button -->
             <div class="mt-8 pt-8 border-t border-slate-700">
                 <div class="flex items-center justify-between mb-4">
-                    <h3 class="text-lg font-medium text-white">Test Webhook / Deepseek</h3>
-                    <button type="button" onclick="testWebhook()" id="testBtn"
+                    <h3 class="text-lg font-medium text-white">Test AI / Webhook</h3>
+                    <button type="button" onclick="testWebhook('{{ route('client.devices.test-webhook', $device) }}', this)"
+                        id="testBtn"
                         class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors flex items-center gap-2">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M13 10V3L4 14h7v7l9-11h-7z" />
                         </svg>
-                        Test Deepseek / Webhook
+                        Test AI / Webhook
                     </button>
                 </div>
             </div>
@@ -139,8 +226,14 @@
     <script>
         function toggleWebhookFields() {
             const type = document.getElementById('webhook_type').value;
+            const isAiProvider = ['deepseek', 'gemini', 'zepai', 'chatgpt'].includes(type);
+
             document.getElementById('url_fields').classList.toggle('hidden', type !== 'url');
             document.getElementById('deepseek_fields').classList.toggle('hidden', type !== 'deepseek');
+            document.getElementById('gemini_fields').classList.toggle('hidden', type !== 'gemini');
+            document.getElementById('zepai_fields').classList.toggle('hidden', type !== 'zepai');
+            document.getElementById('chatgpt_fields').classList.toggle('hidden', type !== 'chatgpt');
+            document.getElementById('api_key_status').classList.toggle('hidden', !isAiProvider);
         }
 
         // Logs Handling
@@ -152,9 +245,9 @@
                     if (data.logs && data.logs.length > 0) {
                         container.innerHTML = data.logs.map(log =>
                             `<div class="py-1 border-b border-white/5 last:border-0">
-                                        <span class="text-primary-400">${log.split('] ')[0]}]</span>
-                                        <span class="text-slate-300">${log.split('] ').slice(1).join('] ')}</span>
-                                    </div>`
+                                            <span class="text-primary-400">${log.split('] ')[0]}]</span>
+                                            <span class="text-slate-300">${log.split('] ').slice(1).join('] ')}</span>
+                                        </div>`
                         ).join('');
                     } else {
                         container.innerHTML = '<div class="text-slate-500 italic">Belum ada aktivitas tercatat.</div>';
@@ -199,14 +292,14 @@
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
-                        alert('Webhook delivered successfully!');
+                        alert('Test berhasil! Lihat log untuk hasil AI/Webhook.');
                     } else {
-                        alert('Webhook test failed: ' + (data.error || 'Unknown error'));
+                        alert('Test gagal: ' + (data.error || 'Unknown error'));
                     }
                 })
                 .catch(error => {
                     console.error('Error:', error);
-                    alert('Failed to connect to gateway');
+                    alert('Gagal terhubung ke gateway');
                 })
                 .finally(() => {
                     btn.disabled = false;
