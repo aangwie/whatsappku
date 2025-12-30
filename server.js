@@ -131,7 +131,7 @@ function httpRequest(url, options = {}) {
                 path: parsedUrl.pathname + parsedUrl.search,
                 method: options.method || 'GET',
                 headers: options.headers || {},
-                timeout: 30000
+                timeout: options.timeout || 60000
             };
 
             const req = protocol.request(reqOptions, (res) => {
