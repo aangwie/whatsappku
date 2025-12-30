@@ -84,6 +84,14 @@ try {
             if (typeof meta === 'string') {
                 webhooks.set(id, { url: meta, type: 'url', deepseek_api_key: null, app_url: null });
             } else {
+                // Auto-migrate legacy Gemini config to Deepseek
+                if (meta.type === 'gemini') {
+                    meta.type = 'deepseek';
+                    if (meta.gemini_api_key) {
+                        meta.deepseek_api_key = meta.gemini_api_key;
+                        delete meta.gemini_api_key;
+                    }
+                }
                 webhooks.set(id, meta);
             }
             fileLog(`Loaded webhook for device ${id}: type=${meta?.type}, hasKey=${!!meta?.deepseek_api_key}`);
