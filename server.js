@@ -786,6 +786,7 @@ app.post('/set-webhook', (req, res) => {
 
     saveWebhooks();
     console.log(`[Device ${device_id}] Webhook updated: Type=${type}`);
+    addLog(device_id, `Configuration updated: Type=${type}, Has Key=${!!(deepseek_api_key || webhooks.get(String(device_id))?.deepseek_api_key)}`);
 
     res.json({ success: true, message: 'Webhook updated successfully' });
 });
