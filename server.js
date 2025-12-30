@@ -106,19 +106,27 @@ try {
         Object.entries(data).forEach(([id, meta]) => {
             // Support legacy format (string) and new format (object)
             if (typeof meta === 'string') {
-                webhooks.set(id, { url: meta, type: 'url', deepseek_api_key: null, app_url: null });
+                webhooks.set(id, { url: meta, type: 'url', deepseek_api_key: null, gemini_api_key: null, zepai_api_key: null, chatgpt_api_key: null, app_url: null });
             } else {
-                // Auto-migrate legacy Gemini config to Deepseek
-                if (meta.type === 'gemini') {
-                    meta.type = 'deepseek';
-                    if (meta.gemini_api_key) {
-                        meta.deepseek_api_key = meta.gemini_api_key;
-                        delete meta.gemini_api_key;
-                    }
-                }
+                // Ensure all API key fields exist
+                meta.deepseek_api_key = meta.deepseek_api_key || null;
+                meta.gemini_api_key = meta.gemini_api_key || null;
+                meta.zepai_api_key = meta.zepai_api_key || null;
+                meta.chatgpt_api_key = meta.chatgpt_api_key || null;
                 webhooks.set(id, meta);
             }
-            fileLog(`Loaded webhook for device ${id}: type=${meta?.type}, hasKey=${!!meta?.deepseek_api_key}`);
+
+            // Log with correct API key based on type
+            const getKeyForType = (m) => {
+                switch (m.type) {
+                    case 'deepseek': return m.deepseek_api_key;
+                    case 'gemini': return m.gemini_api_key;
+                    case 'zepai': return m.zepai_api_key;
+                    case 'chatgpt': return m.chatgpt_api_key;
+                    default: return null;
+                }
+            };
+            fileLog(`Loaded webhook for device ${id}: type=${meta?.type}, hasKey=${!!getKeyForType(meta)}`);
         });
         fileLog(`Total webhooks loaded: ${webhooks.size}`);
         console.log('Loaded webhooks from file:', webhooks.size);
