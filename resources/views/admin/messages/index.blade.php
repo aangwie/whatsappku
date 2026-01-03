@@ -3,6 +3,20 @@
 @section('title', 'Kirim Pesan')
 
 @section('content')
+<style>
+    /* Fix SweetAlert2 Radio Text Color in Dark Mode */
+    .swal2-radio label {
+        color: #e2e8f0 !important; /* Slate 200 */
+        margin-right: 1.5rem;
+    }
+    .swal2-popup {
+        border: 1px solid #334155;
+    }
+    /* If SweetAlert input creates a white box, let's fix that too */
+    .swal2-input, .swal2-file, .swal2-textarea, .swal2-select, .swal2-radio, .swal2-checkbox {
+        background: transparent !important;
+    }
+</style>
 <div class="mb-8">
     <h1 class="text-3xl font-bold text-white">Kirim Pesan</h1>
     <p class="text-slate-400 mt-1">Uji pengiriman pesan melalui perangkat yang terhubung</p>
@@ -326,6 +340,10 @@
                 'clients': 'Hanya Data Client'
             };
             swalConfig.inputValue = 'all';
+            swalConfig.customClass = {
+                input: 'text-slate-800',
+                popup: 'swal-wide'
+            };
             swalConfig.inputValidator = (value) => {
                 if (!value) {
                     return 'Anda harus memilih salah satu opsi!'
