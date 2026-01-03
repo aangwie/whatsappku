@@ -16,7 +16,7 @@ class AdminMessageController extends Controller
     /**
      * Show message form
      */
-    public function index()
+    public function index(Request $request)
     {
         $user = auth()->user();
         $adminDevices = Device::where('user_id', $user->id)
@@ -32,9 +32,25 @@ class AdminMessageController extends Controller
             ])
             ->get();
 
-        $recentMessages = Message::with('user')
-            ->orderBy('created_at', 'desc')
-            ->limit(20)
+        $query = Message::with('user');
+
+        // Filter Logic
+        if ($request->has('filter_user')) {
+            $filter = $request->filter_user;
+            if ($filter === 'admin') {
+                $query->where('user_id', $user->id);
+            } elseif ($filter === 'clients') {
+                $query->whereHas('user', function ($q) {
+                    $q->where('role', 'client');
+                });
+            } elseif (str_starts_with($filter, 'client_')) {
+                $clientId = substr($filter, 7);
+                $query->where('user_id', $clientId);
+            }
+        }
+
+        $recentMessages = $query->orderBy('created_at', 'desc')
+            ->limit(500) // Increase limit for history
             ->get();
 
         $groups = $user->contactGroups()->with('contacts')->get();
@@ -149,9 +165,38 @@ class AdminMessageController extends Controller
     /**
      * Delete all message history
      */
-    public function deleteAll()
+    public function deleteAll(Request $request)
     {
-        Message::truncate();
-        return back()->with('success', 'Seluruh riwayat pesan telah dihapus!');
+        $target = $request->input('target', 'all');
+
+        if ($target === 'admin') {
+            Message::where('user_id', auth()->id())->delete();
+            $msg = 'Riwayat pesan Admin telah dihapus!';
+        } elseif ($target === 'clients') {
+            Message::whereHas('user', function ($q) {
+                $q->where('role', 'client');
+            })->delete();
+            $msg = 'Riwayat pesan Client telah dihapus!';
+        } elseif (str_starts_with($target, 'client_')) {
+            $clientId = substr($target, 7);
+            Message::where('user_id', $clientId)->delete();
+            $msg = 'Riwayat pesan Client terpilih telah dihapus!';
+        } else {
+            Message::truncate(); // Fallback/Default to all
+            $msg = 'Seluruh riwayat pesan telah dihapus!';
+        }
+
+        return back()->with('success', $msg);
+    }
+
+    /**
+     * Delete single message
+     */
+    public function destroy($id)
+    {
+        $message = Message::findOrFail($id);
+        $message->delete();
+
+        return back()->with('success', 'Pesan berhasil dihapus');
     }
 }

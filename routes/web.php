@@ -96,6 +96,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/messages', [AdminMessageController::class, 'index'])->name('messages.index');
             Route::post('/messages/send', [AdminMessageController::class, 'send'])->name('messages.send');
             Route::delete('/messages/delete-all', [AdminMessageController::class, 'deleteAll'])->name('messages.delete-all');
+            Route::delete('/messages/{message}', [AdminMessageController::class, 'destroy'])->name('messages.destroy');
 
             // Multimedia Messages
             Route::get('/messages/multimedia', [AdminMultimediaMessageController::class, 'index'])->name('messages.multimedia.index');
