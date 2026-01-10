@@ -63,6 +63,8 @@ Route::middleware('auth')->group(function () {
 
     // Contact Management
     Route::resource('contact-groups', ContactGroupController::class)->except(['create', 'show', 'edit']);
+    Route::get('contacts/template', [ContactController::class, 'downloadTemplate'])->name('contacts.template');
+    Route::post('contacts/import', [ContactController::class, 'import'])->name('contacts.import');
     Route::resource('contacts', ContactController::class)->except(['create', 'show', 'edit']);
 
     // Admin routes
