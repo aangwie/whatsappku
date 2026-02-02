@@ -62,6 +62,37 @@
                 @enderror
             </div>
 
+            <div x-data="{ waAge: '1-6' }">
+                <label for="wa_age" class="block text-sm font-medium text-slate-300 mb-2">Usia Nomor WhatsApp</label>
+                <select id="wa_age" name="wa_age" x-model="waAge"
+                    class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors">
+                    <option value="1-6">1 - 6 Bulan</option>
+                    <option value="6-12">6 - 12 Bulan</option>
+                    <option value=">12">Lebih dari 12 Bulan</option>
+                </select>
+                <div class="mt-2 p-3 rounded-lg bg-slate-800/30 border border-slate-700">
+                    <p class="text-sm text-slate-400 mb-1">Pengaturan Pengiriman:</p>
+                    <template x-if="waAge === '1-6'">
+                        <div class="text-xs text-slate-300 space-y-1">
+                            <p>📨 Maks pesan per pengiriman: <span class="text-yellow-400 font-semibold">10 - 20 pesan</span></p>
+                            <p>⏱️ Jeda antar pesan: <span class="text-yellow-400 font-semibold">5 - 10 menit</span></p>
+                        </div>
+                    </template>
+                    <template x-if="waAge === '6-12'">
+                        <div class="text-xs text-slate-300 space-y-1">
+                            <p>📨 Maks pesan per pengiriman: <span class="text-primary-400 font-semibold">50 - 250 pesan</span></p>
+                            <p>⏱️ Jeda antar pesan: <span class="text-primary-400 font-semibold">3 - 5 menit</span></p>
+                        </div>
+                    </template>
+                    <template x-if="waAge === '>12'">
+                        <div class="text-xs text-slate-300 space-y-1">
+                            <p>📨 Maks pesan per pengiriman: <span class="text-green-400 font-semibold">250+ pesan</span></p>
+                            <p>⏱️ Jeda antar pesan: <span class="text-green-400 font-semibold">2 - 3 menit</span></p>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
             <div x-data="{ type: 'individual' }">
                 <div class="mb-4 flex items-center gap-4">
                     <label class="flex items-center gap-2 cursor-pointer">
@@ -188,7 +219,7 @@
                                         <span class="px-2 py-1 rounded-full bg-yellow-500/20 text-yellow-400 text-xs">Menunggu</span>
                                     @endif
                                 </td>
-                                <td class="py-3 px-2 text-slate-400">{{ $message->created_at->format('d/m H:i') }}</td>
+                                <td class="py-3 px-2 text-slate-400">{{ $message->created_at->locale('id')->isoFormat('D MMM YYYY, HH:mm') }}</td>
                                 <td class="py-3 px-2 text-right">
                                     <div class="flex items-center justify-end gap-2">
                                         <button onclick='showDetail(@json($message))' class="p-1.5 text-slate-400 hover:text-primary-400 hover:bg-slate-800 rounded-lg transition-colors" title="Lihat Detail">
@@ -277,7 +308,7 @@
     function showDetail(message) {
         document.getElementById('detailUser').textContent = message.user ? message.user.name : 'Unknown';
         document.getElementById('detailRecipient').textContent = message.recipient;
-        document.getElementById('detailTime').textContent = new Date(message.created_at).toLocaleString();
+        document.getElementById('detailTime').textContent = new Date(message.created_at).toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short' });
         document.getElementById('detailContent').textContent = message.content;
         
         const statusEl = document.getElementById('detailStatus');

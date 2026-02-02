@@ -1,0 +1,28 @@
+[2026-02-02T11:55:49.475Z] === GATEWAY STARTING ===
+[2026-02-02T11:55:49.476Z] Node version: v22.21.1
+[2026-02-02T11:55:49.476Z] Working directory: C:\xampp\htdocs\whatsappku
+[2026-02-02T11:55:49.477Z] Loading webhooks from: C:\xampp\htdocs\whatsappku\.baileys_auth\webhooks.json
+[2026-02-02T11:55:49.487Z] Raw webhooks data: {
+  "2": {
+    "url": null,
+    "type": "gemini",
+    "gemini_api_key": "AIzaSyBkr9QI1wQJY6bmBFlGqsEU4YYsomWuD3M"
+  }
+}
+[2026-02-02T11:55:49.488Z] Loaded webhook for device 2: type=gemini, hasKey=true
+[2026-02-02T11:55:49.488Z] Total webhooks loaded: 1
+[2026-02-02T11:58:40.720Z] === GATEWAY STARTING ===
+[2026-02-02T11:58:40.735Z] Node version: v22.21.1
+[2026-02-02T11:58:40.735Z] Working directory: C:\xampp\htdocs\whatsappku
+[2026-02-02T11:58:40.736Z] Loading webhooks from: C:\xampp\htdocs\whatsappku\.baileys_auth\webhooks.json
+[2026-02-02T11:58:40.737Z] Raw webhooks data: {
+  "2": {
+    "url": null,
+    "type": "gemini",
+    "gemini_api_key": "AIzaSyBkr9QI1wQJY6bmBFlGqsEU4YYsomWuD3M"
+  }
+}
+[2026-02-02T11:58:40.738Z] Loaded webhook for device 2: type=gemini, hasKey=true
+[2026-02-02T11:58:40.738Z] Total webhooks loaded: 1
+[2026-02-02T12:33:27.068Z] [Device 2] Message from status@broadcast: ""
+[2026-02-02T12:33:27.070Z] [Device 2] Triggering standard URL webhook for status@broadcast
