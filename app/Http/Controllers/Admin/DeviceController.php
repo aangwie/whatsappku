@@ -39,18 +39,23 @@ class DeviceController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'webhook_url' => 'nullable|url|max:255',
-            'webhook_type' => 'required|in:none,url,deepseek',
-            'deepseek_api_key' => 'nullable|string|max:255',
+            'webhook_type' => 'required|in:none,url,deepseek,gemini,chatgpt,groq,claude,zepai',
+            'ai_api_key' => 'nullable|string|max:255',
         ]);
 
-        $device = Device::create([
+        $apiKeys = [];
+        if (in_array($validated['webhook_type'], ['deepseek', 'gemini', 'chatgpt', 'groq', 'claude', 'zepai'])) {
+            $column = $validated['webhook_type'] . '_api_key';
+            $apiKeys[$column] = $validated['ai_api_key'];
+        }
+
+        $device = Device::create(array_merge([
             'user_id' => $user->id,
             'name' => $validated['name'],
-            'webhook_url' => $validated['webhook_url'],
+            'webhook_url' => $validated['webhook_url'] ?? null,
             'webhook_type' => $validated['webhook_type'],
-            'deepseek_api_key' => $validated['deepseek_api_key'],
             'status' => 'pending',
-        ]);
+        ], $apiKeys));
 
         // Sync with gateway
         try {
@@ -59,7 +64,7 @@ class DeviceController extends Controller
                 'device_id' => $device->id,
                 'webhook_url' => $device->webhook_url,
                 'webhook_type' => $device->webhook_type,
-                'deepseek_api_key' => $device->deepseek_api_key,
+                'api_key' => $device->{$validated['webhook_type'] . '_api_key'} ?? null, // Send generic 'api_key' to gateway
                 'app_url' => url('/'),
             ]);
         } catch (\Exception $e) {
@@ -94,9 +99,16 @@ class DeviceController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'webhook_url' => 'nullable|url|max:255',
-            'webhook_type' => 'required|in:none,url,deepseek',
-            'deepseek_api_key' => 'nullable|string|max:255',
+            'webhook_type' => 'required|in:none,url,deepseek,gemini,chatgpt,groq,claude,zepai',
+            'ai_api_key' => 'nullable|string|max:255',
         ]);
+
+        // Map ai_api_key to specific column for database storage
+        if (in_array($validated['webhook_type'], ['deepseek', 'gemini', 'chatgpt', 'groq', 'claude', 'zepai'])) {
+            $column = $validated['webhook_type'] . '_api_key';
+            $validated[$column] = $validated['ai_api_key'];
+        }
+        unset($validated['ai_api_key']);
 
         $device->update($validated);
 
@@ -107,7 +119,7 @@ class DeviceController extends Controller
                 'device_id' => $device->id,
                 'webhook_url' => $device->webhook_url,
                 'webhook_type' => $device->webhook_type,
-                'deepseek_api_key' => $device->deepseek_api_key,
+                'api_key' => $device->{$validated['webhook_type'] . '_api_key'} ?? null,
                 'app_url' => url('/'),
             ]);
         } catch (\Exception $e) {
@@ -194,6 +206,8 @@ class DeviceController extends Controller
      */
     public function destroy(Device $device)
     {
+        \Illuminate\Support\Facades\Log::info('Attempting to delete device: ' . $device->id);
+
         // Try to disconnect from gateway first
         try {
             $gatewayUrl = Setting::getValue('gateway_url', env('WHATSAPP_GATEWAY_URL', 'http://localhost:3123'));
@@ -202,7 +216,12 @@ class DeviceController extends Controller
             // Gateway might be offline
         }
 
-        $device->delete();
+        try {
+            $device->delete();
+        } catch (\Exception $e) {
+            return redirect()->route('admin.devices.index')
+                ->with('error', 'Gagal menghapus perangkat: ' . $e->getMessage());
+        }
 
         return redirect()->route('admin.devices.index')
             ->with('success', 'Device deleted successfully.');
@@ -238,8 +257,11 @@ class DeviceController extends Controller
             return response()->json(['error' => 'Webhook URL not configured'], 400);
         }
 
-        if ($device->webhook_type === 'deepseek' && !$device->deepseek_api_key) {
-            return response()->json(['error' => 'Deepseek API Key not configured'], 400);
+        if (in_array($device->webhook_type, ['deepseek', 'gemini', 'chatgpt', 'groq', 'claude', 'zepai'])) {
+            $column = $device->webhook_type . '_api_key';
+            if (!$device->$column) {
+                return response()->json(['error' => ucfirst($device->webhook_type) . ' API Key not configured'], 400);
+            }
         }
 
         try {
@@ -248,7 +270,7 @@ class DeviceController extends Controller
                 'device_id' => $device->id,
                 'webhook_url' => $device->webhook_url,
                 'webhook_type' => $device->webhook_type,
-                'deepseek_api_key' => $device->deepseek_api_key,
+                'api_key' => $device->{$device->webhook_type . '_api_key'} ?? null,
                 'app_url' => url('/'),
             ]);
 
