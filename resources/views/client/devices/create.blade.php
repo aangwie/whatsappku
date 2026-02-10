@@ -86,6 +86,7 @@
         </form>
     </div>
 
+<<<<<<< HEAD
     <div class="mt-6 p-4 rounded-lg bg-blue-500/10 border border-blue-500/20">
         <div class="flex items-start gap-3">
             <svg class="w-5 h-5 text-blue-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -96,6 +97,127 @@
                 <p class="text-sm text-blue-300 font-medium">Langkah selanjutnya?</p>
                 <p class="text-sm text-slate-400 mt-1">Setelah membuat perangkat, Anda akan ditampilkan QR code. Scan
                     dengan aplikasi WhatsApp di HP untuk menghubungkan.</p>
+=======
+    <div class="max-w-xl">
+        <div class="glass rounded-xl p-8">
+            <form action="{{ route('client.devices.store') }}" method="POST" class="space-y-6">
+                @csrf
+
+                <div>
+                    <label for="name" class="block text-sm font-medium text-slate-300 mb-2">Nama Perangkat</label>
+                    <input type="text" id="name" name="name" value="{{ old('name') }}" required
+                        class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                        placeholder="contoh: HP Saya, WhatsApp Kantor">
+                    <p class="mt-1 text-sm text-slate-500">Beri nama yang mudah dikenali untuk perangkat Anda</p>
+                    @error('name')
+                        <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label for="webhook_type" class="block text-sm font-medium text-slate-300 mb-2">Tipe Webhook</label>
+                    <select id="webhook_type" name="webhook_type"
+                        class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                        onchange="toggleWebhookFields()">
+                        <option value="none" {{ old('webhook_type') == 'none' ? 'selected' : '' }}>Nonaktif</option>
+                        <option value="url" {{ old('webhook_type', 'url') == 'url' ? 'selected' : '' }}>Webhook URL (Push)
+                        </option>
+                        <option value="deepseek" {{ old('webhook_type') == 'deepseek' ? 'selected' : '' }}>Deepseek AI
+                            (Auto-Reply)</option>
+                        <option value="gemini" {{ old('webhook_type') == 'gemini' ? 'selected' : '' }}>Gemini AI (Auto-Reply)
+                        </option>
+                        <option value="zepai" {{ old('webhook_type') == 'zepai' ? 'selected' : '' }}>ZepAi (Auto-Reply)
+                        </option>
+                        <option value="chatgpt" {{ old('webhook_type') == 'chatgpt' ? 'selected' : '' }}>ChatGPT (Auto-Reply)
+                        </option>
+                    </select>
+                </div>
+
+                <div id="url_fields" class="{{ old('webhook_type', 'url') == 'url' ? '' : 'hidden' }}">
+                    <label for="webhook_url" class="block text-sm font-medium text-slate-300 mb-2">Webhook URL</label>
+                    <input type="url" id="webhook_url" name="webhook_url" value="{{ old('webhook_url') }}"
+                        class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                        placeholder="https://your-website.com/webhook">
+                    <p class="mt-1 text-sm text-slate-500">URL untuk menerima notifikasi pesan masuk secara realtime</p>
+                    @error('webhook_url')
+                        <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <!-- Deepseek API Key -->
+                <div id="deepseek_fields" class="{{ old('webhook_type') == 'deepseek' ? '' : 'hidden' }}">
+                    <label for="deepseek_api_key" class="block text-sm font-medium text-slate-300 mb-2">Deepseek API
+                        Key</label>
+                    <input type="password" id="deepseek_api_key" name="deepseek_api_key"
+                        value="{{ old('deepseek_api_key') }}"
+                        class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                        placeholder="Enter your Deepseek API Key">
+                    <p class="mt-1 text-sm text-slate-500">Gunakan API Key dari <a href="https://platform.deepseek.com"
+                            target="_blank" class="text-primary-400 hover:underline">Deepseek</a> untuk auto-reply</p>
+                    @error('deepseek_api_key')
+                        <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <!-- Gemini API Key -->
+                <div id="gemini_fields" class="{{ old('webhook_type') == 'gemini' ? '' : 'hidden' }}">
+                    <label for="gemini_api_key" class="block text-sm font-medium text-slate-300 mb-2">Gemini API Key</label>
+                    <input type="password" id="gemini_api_key" name="gemini_api_key" value="{{ old('gemini_api_key') }}"
+                        class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                        placeholder="Enter your Gemini API Key">
+                    <p class="mt-1 text-sm text-slate-500">Gunakan API Key dari <a href="https://ai.google.dev"
+                            target="_blank" class="text-primary-400 hover:underline">Google AI</a> untuk auto-reply</p>
+                    @error('gemini_api_key')
+                        <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <!-- ZepAi API Key -->
+                <div id="zepai_fields" class="{{ old('webhook_type') == 'zepai' ? '' : 'hidden' }}">
+                    <label for="zepai_api_key" class="block text-sm font-medium text-slate-300 mb-2">ZepAi API Key</label>
+                    <input type="password" id="zepai_api_key" name="zepai_api_key" value="{{ old('zepai_api_key') }}"
+                        class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                        placeholder="Enter your ZepAi API Key">
+                    <p class="mt-1 text-sm text-slate-500">Gunakan API Key dari <a href="https://www.getzep.com"
+                            target="_blank" class="text-primary-400 hover:underline">ZepAi</a> untuk auto-reply</p>
+                    @error('zepai_api_key')
+                        <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <!-- ChatGPT API Key -->
+                <div id="chatgpt_fields" class="{{ old('webhook_type') == 'chatgpt' ? '' : 'hidden' }}">
+                    <label for="chatgpt_api_key" class="block text-sm font-medium text-slate-300 mb-2">ChatGPT API
+                        Key</label>
+                    <input type="password" id="chatgpt_api_key" name="chatgpt_api_key" value="{{ old('chatgpt_api_key') }}"
+                        class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-colors"
+                        placeholder="Enter your OpenAI API Key">
+                    <p class="mt-1 text-sm text-slate-500">Gunakan API Key dari <a href="https://platform.openai.com"
+                            target="_blank" class="text-primary-400 hover:underline">OpenAI</a> untuk auto-reply</p>
+                    @error('chatgpt_api_key')
+                        <p class="mt-1 text-sm text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <button type="submit"
+                    class="w-full py-3 px-4 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-medium transition-colors">
+                    Buat Perangkat
+                </button>
+            </form>
+        </div>
+
+        <div class="mt-6 p-4 rounded-lg bg-blue-500/10 border border-blue-500/20">
+            <div class="flex items-start gap-3">
+                <svg class="w-5 h-5 text-blue-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <div>
+                    <p class="text-sm text-blue-300 font-medium">Langkah selanjutnya?</p>
+                    <p class="text-sm text-slate-400 mt-1">Setelah membuat perangkat, Anda akan ditampilkan QR code. Scan
+                        dengan aplikasi WhatsApp di HP untuk menghubungkan.</p>
+                </div>
+>>>>>>> e50d5a18a9ab64a21c1fbec184d1d13124d884f5
             </div>
         </div>
     </div>
@@ -103,6 +225,7 @@
 @endsection
 
 @push('scripts')
+<<<<<<< HEAD
 <script>
     const AI_PROVIDERS = ['deepseek', 'gemini', 'chatgpt', 'groq', 'claude', 'zepai'];
 
@@ -136,6 +259,16 @@
             label: 'ZepAI API Key',
             help: 'Dapatkan API Key dari ZepAI Dashboard',
             link: 'https://zepai.com'
+=======
+    <script>
+        function toggleWebhookFields() {
+            const type = document.getElementById('webhook_type').value;
+            document.getElementById('url_fields').classList.toggle('hidden', type !== 'url');
+            document.getElementById('deepseek_fields').classList.toggle('hidden', type !== 'deepseek');
+            document.getElementById('gemini_fields').classList.toggle('hidden', type !== 'gemini');
+            document.getElementById('zepai_fields').classList.toggle('hidden', type !== 'zepai');
+            document.getElementById('chatgpt_fields').classList.toggle('hidden', type !== 'chatgpt');
+>>>>>>> e50d5a18a9ab64a21c1fbec184d1d13124d884f5
         }
     };
 

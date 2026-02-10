@@ -63,6 +63,8 @@ Route::middleware('auth')->group(function () {
 
     // Contact Management
     Route::resource('contact-groups', ContactGroupController::class)->except(['create', 'show', 'edit']);
+    Route::get('contacts/template', [ContactController::class, 'downloadTemplate'])->name('contacts.template');
+    Route::post('contacts/import', [ContactController::class, 'import'])->name('contacts.import');
     Route::resource('contacts', ContactController::class)->except(['create', 'show', 'edit']);
 
     // Admin routes
@@ -96,6 +98,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/messages', [AdminMessageController::class, 'index'])->name('messages.index');
             Route::post('/messages/send', [AdminMessageController::class, 'send'])->name('messages.send');
             Route::delete('/messages/delete-all', [AdminMessageController::class, 'deleteAll'])->name('messages.delete-all');
+            Route::delete('/messages/{message}', [AdminMessageController::class, 'destroy'])->name('messages.destroy');
 
             // Multimedia Messages
             Route::get('/messages/multimedia', [AdminMultimediaMessageController::class, 'index'])->name('messages.multimedia.index');

@@ -15,6 +15,14 @@
             </svg>
             Tambah Kontak
         </button>
+        <button onclick="showImportContactModal()"
+            class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium transition-colors flex items-center justify-center gap-2 w-full sm:w-auto">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            Impor dari Excel
+        </button>
     </div>
 
     <div class="glass rounded-xl p-6">
@@ -113,27 +121,27 @@
                     title: '<span class="text-white">Tambah Kontak Baru</span>',
                     background: '#1e293b',
                     html: `
-                            <form id="createContactForm" action="{{ route('contacts.store') }}" method="POST" class="text-left space-y-4">
-                                @csrf
-                                <div>
-                                    <label class="block text-sm font-medium text-slate-300 mb-1">Nama</label>
-                                    <input type="text" name="name" required class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:border-primary-500">
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-medium text-slate-300 mb-1">Nomor WhatsApp</label>
-                                    <input type="text" name="phone_number" placeholder="628xxx atau 08xxx" required class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:border-primary-500">
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-medium text-slate-300 mb-1">Grup (Opsional)</label>
-                                    <select name="contact_group_id" class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:border-primary-500">
-                                        <option value="">Tanpa Grup</option>
-                                        @foreach($groups as $group)
-                                            <option value="{{ $group->id }}">{{ $group->name }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                            </form>
-                        `,
+                                            <form id="createContactForm" action="{{ route('contacts.store') }}" method="POST" class="text-left space-y-4">
+                                                @csrf
+                                                <div>
+                                                    <label class="block text-sm font-medium text-slate-300 mb-1">Nama</label>
+                                                    <input type="text" name="name" required class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:border-primary-500">
+                                                </div>
+                                                <div>
+                                                    <label class="block text-sm font-medium text-slate-300 mb-1">Nomor WhatsApp</label>
+                                                    <input type="text" name="phone_number" placeholder="628xxx atau 08xxx" required class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:border-primary-500">
+                                                </div>
+                                                <div>
+                                                    <label class="block text-sm font-medium text-slate-300 mb-1">Grup (Opsional)</label>
+                                                    <select name="contact_group_id" class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:border-primary-500">
+                                                        <option value="">Tanpa Grup</option>
+                                                        @foreach($groups as $group)
+                                                            <option value="{{ $group->id }}">{{ $group->name }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+                                            </form>
+                                        `,
                     showCancelButton: true,
                     confirmButtonText: 'Simpan',
                     cancelButtonText: 'Batal',
@@ -149,34 +157,161 @@
                     title: '<span class="text-white">Edit Kontak</span>',
                     background: '#1e293b',
                     html: `
-                            <form id="editContactForm" action="/contacts/${id}" method="POST" class="text-left space-y-4">
-                                @csrf
-                                @method('PUT')
-                                <div>
-                                    <label class="block text-sm font-medium text-slate-300 mb-1">Nama</label>
-                                    <input type="text" name="name" value="${name}" required class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:border-primary-500">
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-medium text-slate-300 mb-1">Nomor WhatsApp</label>
-                                    <input type="text" name="phone_number" value="${phone}" required class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:border-primary-500">
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-medium text-slate-300 mb-1">Grup (Opsional)</label>
-                                    <select name="contact_group_id" class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:border-primary-500">
-                                        <option value="">Tanpa Grup</option>
-                                        @foreach($groups as $group)
-                                            <option value="{{ $group->id }}" \${groupId == {{ $group->id }} ? 'selected' : '' }>{{ $group->name }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                            </form>
-                        `,
+                                            <form id="editContactForm" action="/contacts/${id}" method="POST" class="text-left space-y-4">
+                                                @csrf
+                                                @method('PUT')
+                                                <div>
+                                                    <label class="block text-sm font-medium text-slate-300 mb-1">Nama</label>
+                                                    <input type="text" name="name" value="${name}" required class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:border-primary-500">
+                                                </div>
+                                                <div>
+                                                    <label class="block text-sm font-medium text-slate-300 mb-1">Nomor WhatsApp</label>
+                                                    <input type="text" name="phone_number" value="${phone}" required class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:border-primary-500">
+                                                </div>
+                                                <div>
+                                                    <label class="block text-sm font-medium text-slate-300 mb-1">Grup (Opsional)</label>
+                                                    <select name="contact_group_id" class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:border-primary-500">
+                                                        <option value="">Tanpa Grup</option>
+                                                        @foreach($groups as $group)
+                                                            <option value="{{ $group->id }}" \${groupId == {{ $group->id }} ? 'selected' : '' }>{{ $group->name }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+                                            </form>
+                                        `,
                     showCancelButton: true,
                     confirmButtonText: 'Perbarui',
                     cancelButtonText: 'Batal',
                     confirmButtonColor: '#0ea5e9',
                     preConfirm: () => {
                         document.getElementById('editContactForm').submit();
+                    }
+                });
+            }
+
+            function showImportContactModal() {
+                Swal.fire({
+                    title: '<span class="text-white">Impor Kontak dari Excel</span>',
+                    background: '#1e293b',
+                    html: `
+                                <div class="text-left space-y-4">
+                                    <p class="text-sm text-slate-400">Silakan unduh template Excel terlebih dahulu untuk memastikan format data yang benar.</p>
+                                    <a href="{{ route('contacts.template') }}" class="inline-flex items-center gap-2 text-primary-400 hover:text-primary-300 text-sm font-medium">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                        </svg>
+                                        Unduh Template Excel
+                                    </a>
+
+                                    <form id="importContactForm" enctype="multipart/form-data" class="space-y-4 pt-2">
+                                        @csrf
+                                        <div>
+                                            <label class="block text-sm font-medium text-slate-300 mb-1">Pilih File Excel</label>
+                                            <input type="file" name="file" id="importFile" accept=".xlsx,.xls,.csv" required 
+                                                class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:border-primary-500 file:mr-4 file:py-1 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary-500/10 file:text-primary-400 hover:file:bg-primary-500/20">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-slate-300 mb-1">Pilih Grup (Opsional)</label>
+                                            <select name="contact_group_id" id="importGroupId" class="w-full px-4 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:border-primary-500">
+                                                <option value="">Auto (Gunakan grup dari Excel)</option>
+                                                @foreach($groups as $group)
+                                                    <option value="{{ $group->id }}">{{ $group->name }}</option>
+                                                @endforeach
+                                            </select>
+                                            <p class="text-[10px] text-slate-500 mt-1">*Jika grup dipilih, semua kontak akan masuk ke grup tersebut.</p>
+                                        </div>
+                                    </form>
+
+                                    <div id="importProgressWrapper" class="hidden space-y-2">
+                                        <div class="flex justify-between text-xs text-slate-400">
+                                            <span>Memproses data...</span>
+                                            <span id="importProgressPercent">0%</span>
+                                        </div>
+                                        <div class="w-full bg-slate-700 rounded-full h-2">
+                                            <div id="importProgressBar" class="bg-primary-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            `,
+                    showCancelButton: true,
+                    confirmButtonText: 'Mulai Impor',
+                    cancelButtonText: 'Batal',
+                    confirmButtonColor: '#10b981',
+                    preConfirm: () => {
+                        const fileInput = document.getElementById('importFile');
+                        if (!fileInput.files.length) {
+                            Swal.showValidationMessage('Silakan pilih file terlebih dahulu');
+                            return false;
+                        }
+                        return true;
+                    }
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        handleImportSetup();
+                    }
+                });
+            }
+
+            function handleImportSetup() {
+                const form = document.getElementById('importContactForm');
+                const formData = new FormData(form);
+                const progressWrapper = document.getElementById('importProgressWrapper');
+                const progressBar = document.getElementById('importProgressBar');
+                const progressPercent = document.getElementById('importProgressPercent');
+
+                progressWrapper.classList.remove('hidden');
+
+                let progress = 0;
+                const interval = setInterval(() => {
+                    if (progress < 90) {
+                        progress += Math.random() * 10;
+                        if (progress > 90) progress = 90;
+                        updateProgress(progress);
+                    }
+                }, 500);
+
+                function updateProgress(val) {
+                    val = Math.round(val);
+                    progressBar.style.width = val + '%';
+                    progressPercent.innerText = val + '%';
+                }
+
+                $.ajax({
+                    url: "{{ route('contacts.import') }}",
+                    type: "POST",
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function (response) {
+                        clearInterval(interval);
+                        updateProgress(100);
+
+                        setTimeout(() => {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Berhasil',
+                                text: response.message,
+                                background: '#1e293b',
+                                color: '#fff'
+                            }).then(() => {
+                                window.location.reload();
+                            });
+                        }, 500);
+                    },
+                    error: function (xhr) {
+                        clearInterval(interval);
+                        let msg = 'Terjadi kesalahan saat mengimpor data.';
+                        if (xhr.responseJSON && xhr.responseJSON.message) {
+                            msg = xhr.responseJSON.message;
+                        }
+
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Gagal',
+                            text: msg,
+                            background: '#1e293b',
+                            color: '#fff'
+                        });
                     }
                 });
             }
